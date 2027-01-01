@@ -99,13 +99,20 @@ async function speak(name) {
     const s = ac.createBufferSource(); s.buffer = cache.get(key); s.connect(ac.destination); node = s;
     await new Promise(ok => { s.onended = ok; s.start(); setTimeout(ok, s.buffer.duration * 1000 + 500); });
   } else if (window.speechSynthesis) {
+    // 中文交給中文語音、英文交給英文語音，分段接著唸
+    const parts = phrase(name).split(/([A-Za-z][A-Za-z0-9 .'’-]*)/).filter(t => t.trim());
+    const voices = speechSynthesis.getVoices();
     await new Promise(ok => {
-      const u = new SpeechSynthesisUtterance(phrase(name));
-      u.lang = 'zh-TW'; u.rate = cfg.rate;
-      const v = speechSynthesis.getVoices().find(v => /zh[-_]TW/i.test(v.lang) && v.localService);
-      if (v) u.voice = v;
-      u.onend = u.onerror = ok; setTimeout(ok, 12000);
-      speechSynthesis.speak(u);
+      parts.forEach((text, i) => {
+        const en = /^[A-Za-z]/.test(text), u = new SpeechSynthesisUtterance(text);
+        u.lang = en ? 'en-US' : 'zh-TW'; u.rate = cfg.rate;
+        const local = voices.filter(v => v.localService && (en ? /en[-_]US/i : /zh[-_]TW/i).test(v.lang));
+        const v = (en && local.find(v => /Samantha|Ava/.test(v.name))) || local[0];
+        if (v) u.voice = v;
+        if (i === parts.length - 1) u.onend = u.onerror = ok;
+        speechSynthesis.speak(u);
+      });
+      setTimeout(ok, 12000);
     });
   }
 }
