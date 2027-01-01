@@ -1,19 +1,59 @@
 const COLORS = [['紅','#E5231B','#fff'],['橘','#F57C00','#141414'],['黃','#FFD600','#141414'],['綠','#2E7D32','#fff'],['藍','#1565C0','#fff'],['天藍','#6EC6F5','#141414'],['紫','#7B1FA2','#fff'],['粉紅','#F48FB1','#141414'],['咖啡','#795548','#fff'],['灰','#9E9E9E','#141414'],['黑','#141414','#fff'],['白','#FFFFFF','#141414']];
 const ITEMS = { '紅':['蘋果','🍎'], '橘':['橘子','🍊'], '黃':['香蕉',''], '綠':['小黃瓜','🥒'], '藍':['鯨魚','🐳'], '天藍':['水滴','💧'], '紫':['葡萄','🍇'], '粉紅':['小豬','🐷'], '咖啡':['小熊','🐻'], '灰':['大象','🐘'], '黑':['貓咪','🐈‍⬛'], '白':['兔子','🐇'] };
 const $ = id => document.getElementById(id);
-const cfg = { mode: 'color', src: 'rec', sec: 5, rep: 3, rate: 0.8, tail: 1.5, gap: 2, showName: true, random: false, on: ['紅','黃','藍','綠'], cur: '紅' };
+const cfg = { mode: 'color', src: 'rec', sec: 5, rep: 3, rate: 0.8, tail: 1.5, gap: 2, showName: true, random: false, names: {}, on: ['紅','黃','藍','綠'], cur: '紅' };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('colorCfg')) || {}); } catch (e) {}
 const save = () => { try { localStorage.setItem('colorCfg', JSON.stringify(cfg)); } catch (e) {} };
 const say = t => { $('msg').textContent = t; };
 const isItem = () => cfg.mode === 'item';
-const phrase = n => n + '色' + (isItem() ? '的' + ITEMS[n][0] : '');
-const recKey = n => isItem() ? 'item:' + n : n; // 兩個模式的錄音分開存
-const pic = n => ITEMS[n][1] || '<img src="banana.svg" alt="">';
+const itemName = n => (cfg.names[n] || '').trim() || ITEMS[n][0];
+const phrase = n => n + '色' + (isItem() ? '的' + itemName(n) : '');
+// 兩個模式的錄音分開存；改過名稱的另外存，換回原名時舊錄音還在
+const recKey = n => !isItem() ? n : itemName(n) === ITEMS[n][0] ? 'item:' + n : 'item:' + n + ':' + itemName(n);
+// 自己選的圖片和錄音放在同一個資料庫，只存在這台裝置
+const pic = n => {
+  const own = recs['pic:' + n];
+  if (own) return '<img class="' + (own.cut ? 'cut' : 'photo') + '" src="' + own.url + '" alt="">';
+  return ITEMS[n][1] || '<img src="banana.svg" alt="">';
+};
 
 // 錄音存在 IndexedDB
 const recs = {};
 const db = new Promise((ok, no) => { const r = indexedDB.open('colorApp', 1); r.onupgradeneeded = () => r.result.createObjectStore('rec'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 db.then(d => { d.transaction('rec').objectStore('rec').openCursor().onsuccess = e => { const c = e.target.result; if (c) { recs[c.key] = c.value; c.continue(); } else render(); }; }).catch(() => say('這個瀏覽器無法保存錄音'));
+async function drop(key) {
+  delete recs[key];
+  const d = await db;
+  await new Promise((ok, no) => { const t = d.transaction('rec', 'readwrite'); t.objectStore('rec').delete(key); t.oncomplete = ok; t.onerror = () => no(t.error); });
+}
+// 縮小圖片；四個角是黑的就把外圍黑底去掉
+async function readPicture(file) {
+  const src = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = src; await img.decode();
+    const s = Math.min(1, 900 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'), w = c.width = Math.round(img.width * s), h = c.height = Math.round(img.height * s);
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0, w, h);
+    const im = g.getImageData(0, 0, w, h), d = im.data;
+    const dark = i => d[i * 4 + 3] > 0 && Math.max(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]) < 45;
+    if (![0, w - 1, w * (h - 1), w * h - 1].every(dark)) return { url: c.toDataURL('image/jpeg', 0.9), cut: false };
+    const todo = [], seen = new Uint8Array(w * h);
+    const visit = i => { if (!seen[i] && dark(i)) { seen[i] = 1; todo.push(i); } };
+    for (let x = 0; x < w; x++) { visit(x); visit(w * (h - 1) + x); }
+    for (let y = 0; y < h; y++) { visit(w * y); visit(w * y + w - 1); }
+    while (todo.length) {
+      const i = todo.pop(), x = i % w; d[i * 4 + 3] = 0;
+      if (x > 0) visit(i - 1); if (x < w - 1) visit(i + 1); if (i >= w) visit(i - w); if (i < w * (h - 1)) visit(i + w);
+    }
+    let x0 = w, y0 = h, x1 = 0, y1 = 0, n = 0;
+    for (let i = 0; i < w * h; i++) if (d[i * 4 + 3]) { const x = i % w, y = (i - x) / w; n++; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    if (n < w * h * 0.03) { g.clearRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h); return { url: c.toDataURL('image/jpeg', 0.9), cut: false }; }
+    g.putImageData(im, 0, 0);
+    const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
+    o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+    return { url: o.toDataURL('image/png'), cut: true };
+  } finally { URL.revokeObjectURL(src); }
+}
 async function store(name, buf) {
   recs[name] = buf;
   const d = await db;
@@ -58,6 +98,10 @@ async function speak(name) {
 function render() {
   $('modeColor').setAttribute('aria-pressed', !isItem());
   $('modeItem').setAttribute('aria-pressed', isItem());
+  $('own').hidden = !isItem();
+  $('ownTitle').textContent = cfg.cur + '色配的東西';
+  if (document.activeElement !== $('itemName')) $('itemName').value = itemName(cfg.cur);
+  $('resetPic').textContent = '換回' + ITEMS[cfg.cur][0];
   $('srcRec').setAttribute('aria-pressed', cfg.src === 'rec');
   $('srcSys').setAttribute('aria-pressed', cfg.src === 'sys');
   $('sec').value = cfg.sec; $('secV').textContent = cfg.sec + ' 秒';
@@ -127,6 +171,22 @@ $('srcRec').onclick = () => { cfg.src = 'rec'; save(); render(); };
 $('srcSys').onclick = () => { cfg.src = 'sys'; save(); render(); };
 for (const k of ['sec', 'rate', 'tail', 'gap']) $(k).oninput = e => { cfg[k] = +e.target.value; save(); render(); };
 for (const k of ['showName', 'random']) $(k).onchange = e => { cfg[k] = e.target.checked; save(); };
+$('itemName').oninput = e => { cfg.names[cfg.cur] = e.target.value; save(); render(); };
+$('itemName').onblur = () => render();
+$('itemName').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
+$('pickPic').onclick = () => $('file').click();
+$('file').onchange = async e => {
+  const f = e.target.files[0], n = cfg.cur;
+  e.target.value = '';
+  if (!f) return;
+  try { await store('pic:' + n, await readPicture(f)); say(''); $('picMsg').textContent = '圖片已換好'; }
+  catch (err) { delete recs['pic:' + n]; $('picMsg').textContent = '這張圖片無法使用，請換一張'; }
+  render();
+};
+$('resetPic').onclick = async () => {
+  const n = cfg.cur;
+  delete cfg.names[n]; save(); await drop('pic:' + n); $('picMsg').textContent = ''; render();
+};
 $('minus').onclick = () => { cfg.rep = Math.max(1, cfg.rep - 1); save(); render(); };
 $('plus').onclick = () => { cfg.rep = Math.min(10, cfg.rep + 1); save(); render(); };
 $('test').onclick = () => { unlock(); stopSound(); if (cfg.src === 'rec' && !recs[recKey(cfg.cur)]) say('這個顏色還沒錄音，先用系統語音'); speak(cfg.cur); };
@@ -144,6 +204,7 @@ async function loop() {
     const [n, bg, fg] = list[cur];
     $('play').style.background = bg; $('name').style.color = fg;
     $('name').textContent = cfg.showName ? phrase(n) : '';
+    $('name').style.setProperty('--n', phrase(n).length);
     $('pic').innerHTML = isItem() ? pic(n) : '';
     const t0 = performance.now();
     await wait(300);

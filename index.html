@@ -38,7 +38,14 @@ input[type=checkbox]{width:36px;height:36px}
 #pic{display:none}
 .item #pic{display:flex;align-items:center;justify-content:center;position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);width:min(62vh,80vw);height:min(62vh,80vw);border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(0,0,0,.15);font-size:min(40vh,52vw);line-height:1}
 #pic img{width:84%;height:84%}
-.item #name{font-size:min(13vw,130px);bottom:5%}
+.item #name{white-space:nowrap;letter-spacing:.04em;font-size:min(13vw,130px,calc(90vw / var(--n,6)));bottom:5%}
+#own{display:flex;flex-direction:column;gap:12px;border:2px solid #1565C0;border-radius:14px;padding:16px}
+#own[hidden]{display:none}
+#itemName{display:block;width:100%;font:inherit;font-size:32px;min-height:62px;padding:0 16px;border:2px solid #999;border-radius:14px}
+#colors .pic img{object-fit:contain}
+#colors .pic img.photo{width:44px;height:44px;border-radius:50%;object-fit:cover}
+#pic img.photo{width:100%;height:100%;border-radius:50%;object-fit:cover}
+#pic img.cut{object-fit:contain}
 #colors .dot{position:absolute;right:6px;top:2px;font-size:16px}
 .note{font-size:20px;color:#555;min-height:1.4em}
 #start{min-height:76px;font-size:32px;margin-top:auto}
@@ -71,6 +78,15 @@ input[type=checkbox]{width:36px;height:36px}
   <div>要播放的顏色</div>
   <div id="colors"></div>
   <div class="note">點一下選取，再點一次目前這個顏色可取消。● 表示已錄音</div>
+  <div id="own" hidden>
+    <div id="ownTitle"></div>
+    <label>名稱<input type="text" id="itemName" maxlength="6" autocomplete="off"></label>
+    <button id="pickPic">從照片選圖片</button>
+    <button id="resetPic"></button>
+    <input type="file" id="file" accept="image/*" hidden>
+    <div class="note" id="picMsg" aria-live="polite"></div>
+    <div class="note">圖片只存在這台裝置，不會上傳</div>
+  </div>
   <label class="row">顯示顏色文字<input type="checkbox" id="showName"></label>
   <label class="row">隨機順序<input type="checkbox" id="random"></label>
   <div class="note">播放中右上角按鈕：點一下暫停，按住 3 秒回設定</div>
