@@ -1,31 +1,40 @@
-const COLORS = [['紅','#E5231B','#fff'],['橘','#F57C00','#141414'],['黃','#FFD600','#141414'],['綠','#2E7D32','#fff'],['藍','#1565C0','#fff'],['天藍','#6EC6F5','#141414'],['紫','#7B1FA2','#fff'],['粉紅','#F48FB1','#141414'],['咖啡','#795548','#fff'],['灰','#9E9E9E','#141414'],['黑','#141414','#fff'],['白','#FFFFFF','#141414']];
+// 前 10 個固定在主頁（3 歲認得出來的），其餘從「新增顏色」加入
+const COLORS = [['紅','#E5231B','#fff'],['橘','#F57C00','#141414'],['黃','#FFD600','#141414'],['綠','#2E7D32','#fff'],['藍','#1565C0','#fff'],['紫','#7B1FA2','#fff'],['粉紅','#F48FB1','#141414'],['咖啡','#795548','#fff'],['黑','#141414','#fff'],['白','#FFFFFF','#141414'],
+  ['天藍','#6EC6F5','#141414'],['灰','#9E9E9E','#141414'],['深紅','#8E1218','#fff'],['桃紅','#E91E63','#fff'],['橘黃','#FFA000','#141414'],['鵝黃','#FFF176','#141414'],['草綠','#8BC34A','#141414'],['深綠','#0B4D1C','#fff'],['薄荷綠','#A5E8CE','#141414'],['藍綠','#00897B','#fff'],['深藍','#0D1B6F','#fff'],['淺紫','#C9A6E4','#141414'],['米','#EFE3C2','#141414'],['淺咖啡','#BC8F6F','#141414'],['深灰','#52565A','#fff'],['金','#D4AF37','#141414'],['銀','#C3C8CE','#141414'],['磚紅','#A9452B','#fff']];
+const BASE = 10, MAX_EXTRA = 10;
 const ITEMS = { '紅':['蘋果','🍎'], '橘':['橘子','🍊'], '黃':['香蕉',''], '綠':['小黃瓜','🥒'], '藍':['鯨魚','🐳'], '天藍':['水滴','💧'], '紫':['葡萄','🍇'], '粉紅':['小豬','🐷'], '咖啡':['小熊','🐻'], '灰':['大象','🐘'], '黑':['貓咪','🐈‍⬛'], '白':['兔子','🐇'] };
 const $ = id => document.getElementById(id);
 const cfg = { mode: 'color', src: 'rec', sec: 5, rep: 3, rate: 0.8, tail: 1.5, gap: 2, showName: true, random: false, names: {}, items: {}, on: ['紅','黃','藍','綠'], cur: '紅' };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('colorCfg')) || {}); } catch (e) {}
+// 舊版設定沒有 extra：原本有勾或改過圖片的天藍、灰繼續留在主頁
+if (!cfg.extra) cfg.extra = ['天藍', '灰'].filter(n => cfg.on.includes(n) || cfg.items[n] || cfg.names[n]);
+const shown = n => COLORS.findIndex(c => c[0] === n) < BASE || cfg.extra.includes(n);
+if (!shown(cfg.cur)) cfg.cur = '紅';
 const save = () => { try { localStorage.setItem('colorCfg', JSON.stringify(cfg)); } catch (e) {} };
 const say = t => { $('msg').textContent = t; };
 const isItem = () => cfg.mode === 'item';
 // 每個顏色有一串「圖片＋名稱」；id 'd' 是內建的那一個
 const builtin = n => ({ id: 'd', name: ITEMS[n][0] });
+const NONE = { id: '', name: '' }; // 新增的顏色還沒放圖片
 function itemsOf(n) {
   if (cfg.items[n]) return cfg.items[n];
   // 舊版只有一張：有換過圖片或名稱就沿用
   const name = (cfg.names[n] || '').trim(), own = recs['pic:' + n];
+  if (!ITEMS[n]) return [];
   return [name || own ? { id: '0', name: name || ITEMS[n][0], pic: own ? 'pic:' + n : null } : builtin(n)];
 }
 const edit = n => cfg.items[n] || (cfg.items[n] = itemsOf(n));
 const chosen = {}; // 每個顏色目前選的（播放時抽到的，或設定頁點的）
-const current = n => itemsOf(n).find(x => x.id === chosen[n]) || itemsOf(n)[0];
+const current = n => itemsOf(n).find(x => x.id === chosen[n]) || itemsOf(n)[0] || NONE;
 const itemName = (n, it = current(n)) => it.name.trim();
 const phrase = (n, it) => n + '色' + (isItem() && itemName(n, it) ? '的' + itemName(n, it) : '');
 // 兩個模式的錄音分開存；每個名稱各有自己的錄音
-const recKey = (n, it) => !isItem() ? n : itemName(n, it) === ITEMS[n][0] ? 'item:' + n : 'item:' + n + ':' + itemName(n, it);
+const recKey = (n, it) => !isItem() || !itemName(n, it) ? n : ITEMS[n] && itemName(n, it) === ITEMS[n][0] ? 'item:' + n : 'item:' + n + ':' + itemName(n, it);
 // 自己選的圖片和錄音放在同一個資料庫，只存在這台裝置
 const pic = (n, it = current(n)) => {
   const own = it.pic && recs[it.pic];
   if (own) return '<img class="' + (own.cut ? 'cut' : 'photo') + '" src="' + own.url + '" alt="">';
-  return ITEMS[n][1] || '<img src="banana.svg" alt="">';
+  return !ITEMS[n] ? '' : ITEMS[n][1] || '<img src="banana.svg" alt="">';
 };
 // 錄音存在 IndexedDB
 const recs = {};
@@ -132,8 +141,10 @@ function render() {
   $('showName').checked = cfg.showName; $('random').checked = cfg.random;
   if (!recorder) $('rec').textContent = (recs[recKey(cfg.cur)] ? '重新錄音：' : '錄音：') + phrase(cfg.cur);
   $('test').textContent = '試聽「' + phrase(cfg.cur) + '」';
+  $('colors').classList.toggle('many', cfg.extra.length > 5); // 超過三排就縮小一點
   [...$('colors').children].forEach((b, i) => {
     const n = COLORS[i][0];
+    b.hidden = !shown(n);
     b.setAttribute('aria-pressed', cfg.on.includes(n));
     b.classList.toggle('cur', cfg.cur === n);
     b.querySelector('.pic').innerHTML = isItem() ? pic(n) : '';
@@ -210,7 +221,7 @@ function renderList() {
     };
     input.oninput = () => { edit(n).find(x => x.id === it.id).name = input.value; save(); render(); };
     input.onkeydown = e => { if (e.key === 'Enter') input.blur(); };
-    del.disabled = list.length < 2;
+    del.disabled = !!ITEMS[n] && list.length < 2;
     del.onclick = async e => {
       e.stopPropagation();
       if (!confirm('刪除「' + (it.name || '未命名') + '」？')) return;
@@ -222,8 +233,8 @@ function renderList() {
   }
   $('add').disabled = list.length >= MAX;
   $('add').textContent = list.length >= MAX ? '最多 ' + MAX + ' 個' : '＋ 新增圖片和名稱';
-  $('addBuiltin').hidden = list.length >= MAX || list.some(x => x.id === 'd');
-  $('addBuiltin').textContent = '加回內建的' + ITEMS[n][0];
+  $('addBuiltin').hidden = !ITEMS[n] || list.length >= MAX || list.some(x => x.id === 'd');
+  $('addBuiltin').textContent = ITEMS[n] ? '加回內建的' + ITEMS[n][0] : '';
 }
 $('edit').onclick = () => { if (recorder) return; $('picMsg').textContent = ''; $('editor').hidden = false; renderList(); };
 $('done').onclick = () => { $('editor').hidden = true; render(); };
@@ -253,7 +264,7 @@ function setPaused(p) {
 function pick(n) {
   const list = itemsOf(n), others = list.filter(x => x.id !== chosen[n]);
   const from = others.length ? others : list;
-  chosen[n] = from[Math.floor(Math.random() * from.length)].id;
+  if (from.length) chosen[n] = from[Math.floor(Math.random() * from.length)].id;
 }
 async function loop(resume) {
   const my = ++run;
@@ -265,6 +276,7 @@ async function loop(resume) {
     $('name').textContent = cfg.showName ? phrase(n) : '';
     $('name').style.setProperty('--n', phrase(n).length);
     $('pic').innerHTML = isItem() ? pic(n) : '';
+    $('play').classList.toggle('item', !!$('pic').innerHTML);
     const t0 = performance.now();
     await wait(300);
     for (let k = 0; k < cfg.rep && my === run; k++) { await speak(n); if (my === run) await wait(cfg.gap * 1000); }
@@ -274,12 +286,11 @@ async function loop(resume) {
   }
 }
 $('start').onclick = () => {
-  list = COLORS.filter(c => cfg.on.includes(c[0]));
+  list = COLORS.filter(c => cfg.on.includes(c[0]) && shown(c[0]));
   if (!list.length) { say('請至少選一個顏色'); alert('請至少選一個顏色'); return; }
   if (recorder) return;
   unlock(); stopSound(); cache.clear();
-  $('play').classList.toggle('item', isItem());
-  $('play').style.display = 'block'; $('set').style.display = 'none';
+    $('play').style.display = 'block'; $('set').style.display = 'none';
   keepAwake();
   cur = cfg.random ? Math.floor(Math.random() * list.length) : 0;
   for (const k in chosen) delete chosen[k];
@@ -319,6 +330,30 @@ $('pause').onpointercancel = $('pause').onpointerleave = () => { if (!release())
 $('pause').onclick = e => { if (e.detail === 0) toggle(); }; // 鍵盤操作
 // 關掉 iPad 的兩指縮放（點兩下放大由 CSS touch-action 關掉）
 document.addEventListener('gesturestart', e => e.preventDefault());
+function renderPicker() {
+  $('swatches').textContent = '';
+  for (const [n, bg, fg] of COLORS.slice(BASE)) {
+    const b = document.createElement('button'), added = cfg.extra.includes(n);
+    b.textContent = (added ? '✓ ' : '') + n;
+    b.style.background = bg; b.style.color = fg; b.style.borderColor = added ? '#141414' : bg;
+    b.setAttribute('aria-pressed', added);
+    b.disabled = !added && cfg.extra.length >= MAX_EXTRA;
+    b.onclick = () => {
+      if (added) {
+        cfg.extra = cfg.extra.filter(x => x !== n); cfg.on = cfg.on.filter(x => x !== n);
+        if (cfg.cur === n) cfg.cur = '紅';
+      } else {
+        cfg.extra.push(n); if (!cfg.on.includes(n)) cfg.on.push(n);
+        cfg.cur = n;
+      }
+      save(); renderPicker(); render();
+    };
+    $('swatches').appendChild(b);
+  }
+  $('pickCount').textContent = '已新增 ' + cfg.extra.length + ' 個（最多 ' + MAX_EXTRA + ' 個）';
+}
+$('addColor').onclick = () => { if (recorder) return; stopSound(); $('picker').hidden = false; renderPicker(); };
+$('closePicker').onclick = () => { $('picker').hidden = true; render(); };
 $('play').oncontextmenu = e => e.preventDefault();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && $('play').style.display === 'block') { unlock(); keepAwake(); } });
 render();
