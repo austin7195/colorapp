@@ -38,10 +38,8 @@ input[type=checkbox]{width:36px;height:36px}
 #start{min-height:76px;font-size:32px;margin-top:auto}
 #play{position:fixed;inset:0;display:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 #name{position:absolute;left:0;right:0;bottom:7%;text-align:center;font-weight:700;font-size:min(22vw,180px);letter-spacing:.08em}
-.exit{position:absolute;top:calc(50% - 60px);width:120px;height:120px;padding:8px;border:0;border-radius:50%;background:conic-gradient(#fff var(--p,0%),#777 0);display:none;touch-action:none;-webkit-touch-callout:none}
-#exitL{left:max(20px,env(safe-area-inset-left))}
-#exitR{right:max(20px,env(safe-area-inset-right))}
-.exit span{display:flex;width:100%;height:100%;border-radius:50%;background:#222;color:#fff;font-weight:700;font-size:28px;line-height:1.25;align-items:center;justify-content:center;text-align:center;pointer-events:none}
+#pause{position:absolute;right:max(20px,env(safe-area-inset-right));top:max(44px,calc(env(safe-area-inset-top) + 12px));width:96px;height:96px;padding:0;border:4px solid #fff;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;display:flex;align-items:center;justify-content:center}
+#pause svg{width:44px;height:44px;fill:#fff}
 </style>
 </head>
 <body>
@@ -55,7 +53,8 @@ input[type=checkbox]{width:36px;height:36px}
   <div class="note" id="msg" aria-live="polite"></div>
   <label>換色秒數：<b id="secV"></b><input type="range" id="sec" min="2" max="15" step="1"></label>
   <div class="row"><span>每個顏色唸幾次</span><span class="row"><button id="minus" aria-label="減少次數">−</button><b id="repV"></b><button id="plus" aria-label="增加次數">＋</button></span></div>
-  <label>語速：<b id="rateV"></b><input type="range" id="rate" min="0.5" max="1.5" step="0.1"></label>
+  <label>語速：<b id="rateV"></b><input type="range" id="rate" min="0.3" max="1.5" step="0.1"></label>
+  <label>停頓時間：<b id="gapV"></b><input type="range" id="gap" min="0.5" max="6" step="0.5"></label>
   <label>尾音拉長：<b id="tailV"></b><input type="range" id="tail" min="0" max="3" step="0.1"></label>
   <div class="note">尾音拉長只對「我的錄音」有效</div>
   <button id="test">試聽</button>
@@ -66,11 +65,11 @@ input[type=checkbox]{width:36px;height:36px}
   <div class="note">點一下選取，再點一次目前這個顏色可取消。● 表示已錄音</div>
   <label class="row">顯示顏色文字<input type="checkbox" id="showName"></label>
   <label class="row">隨機順序<input type="checkbox" id="random"></label>
-  <div class="note">播放中要回設定：點一下畫面，再同時按住左右兩顆按鈕 3 秒</div>
+  <div class="note">播放中右上角可暫停。要回設定：把 APP 關掉再打開</div>
   <button id="start">開始播放</button>
 </div>
 </main>
-<div id="play"><div id="name"></div><button class="exit" id="exitL" aria-label="左邊，兩顆一起按住 3 秒回設定"><span>兩顆<br>一起按</span></button><button class="exit" id="exitR" aria-label="右邊，兩顆一起按住 3 秒回設定"><span>兩顆<br>一起按</span></button></div>
+<div id="play"><div id="name"></div><button id="pause" aria-label="暫停"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="icon" d=""/></svg></button></div>
 <script src="stretch.js"></script>
 <script src="app.js"></script>
 </body>

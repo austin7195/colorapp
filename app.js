@@ -1,6 +1,6 @@
 const COLORS = [['紅','#E5231B','#fff'],['橘','#F57C00','#141414'],['黃','#FFD600','#141414'],['綠','#2E7D32','#fff'],['藍','#1565C0','#fff'],['天藍','#6EC6F5','#141414'],['紫','#7B1FA2','#fff'],['粉紅','#F48FB1','#141414'],['咖啡','#795548','#fff'],['灰','#9E9E9E','#141414'],['黑','#141414','#fff'],['白','#FFFFFF','#141414']];
 const $ = id => document.getElementById(id);
-const cfg = { src: 'rec', sec: 5, rep: 3, rate: 0.8, tail: 1.5, showName: true, random: false, on: ['紅','黃','藍','綠'], cur: '紅' };
+const cfg = { src: 'rec', sec: 5, rep: 3, rate: 0.8, tail: 1.5, gap: 2, showName: true, random: false, on: ['紅','黃','藍','綠'], cur: '紅' };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('colorCfg')) || {}); } catch (e) {}
 const save = () => { try { localStorage.setItem('colorCfg', JSON.stringify(cfg)); } catch (e) {} };
 const say = t => { $('msg').textContent = t; };
@@ -44,7 +44,7 @@ async function speak(name) {
       u.lang = 'zh-TW'; u.rate = cfg.rate;
       const v = speechSynthesis.getVoices().find(v => /zh[-_]TW/i.test(v.lang) && v.localService);
       if (v) u.voice = v;
-      u.onend = u.onerror = ok; setTimeout(ok, 6000);
+      u.onend = u.onerror = ok; setTimeout(ok, 12000);
       speechSynthesis.speak(u);
     });
   }
@@ -57,6 +57,7 @@ function render() {
   $('repV').textContent = cfg.rep + ' 次';
   $('rate').value = cfg.rate; $('rateV').textContent = (+cfg.rate).toFixed(1) + ' 倍';
   $('tail').value = cfg.tail; $('tailV').textContent = (+cfg.tail).toFixed(1) + ' 秒';
+  $('gap').value = cfg.gap; $('gapV').textContent = (+cfg.gap).toFixed(1) + ' 秒';
   $('showName').checked = cfg.showName; $('random').checked = cfg.random;
   if (!recorder) $('rec').textContent = (recs[cfg.cur] ? '重新錄音：' : '錄音：') + cfg.cur + '色';
   $('test').textContent = '試聽「' + cfg.cur + '色」';
@@ -112,67 +113,49 @@ COLORS.forEach(([n, bg, fg]) => {
 });
 $('srcRec').onclick = () => { cfg.src = 'rec'; save(); render(); };
 $('srcSys').onclick = () => { cfg.src = 'sys'; save(); render(); };
-for (const k of ['sec', 'rate', 'tail']) $(k).oninput = e => { cfg[k] = +e.target.value; save(); render(); };
+for (const k of ['sec', 'rate', 'tail', 'gap']) $(k).oninput = e => { cfg[k] = +e.target.value; save(); render(); };
 for (const k of ['showName', 'random']) $(k).onchange = e => { cfg[k] = e.target.checked; save(); };
 $('minus').onclick = () => { cfg.rep = Math.max(1, cfg.rep - 1); save(); render(); };
 $('plus').onclick = () => { cfg.rep = Math.min(10, cfg.rep + 1); save(); render(); };
 $('test').onclick = () => { unlock(); stopSound(); if (cfg.src === 'rec' && !recs[cfg.cur]) say('這個顏色還沒錄音，先用系統語音'); speak(cfg.cur); };
 
 async function keepAwake() { try { wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
-$('start').onclick = async () => {
-  const list = COLORS.filter(c => cfg.on.includes(c[0]));
-  if (!list.length) { say('請至少選一個顏色'); alert('請至少選一個顏色'); return; }
-  if (recorder) return;
-  unlock(); stopSound(); cache.clear();
+let list = [], cur = 0, paused = false;
+function setPaused(p) {
+  paused = p;
+  $('icon').setAttribute('d', p ? 'M7 4l14 8-14 8z' : 'M6 4h4v16H6zM14 4h4v16h-4z');
+  $('pause').setAttribute('aria-label', p ? '繼續' : '暫停');
+}
+async function loop() {
   const my = ++run;
-  $('play').style.display = 'block'; $('set').style.display = 'none';
-  keepAwake();
-  let i = -1;
   while (my === run) {
-    i = cfg.random && list.length > 1 ? (i + 1 + Math.floor(Math.random() * (list.length - (i < 0 ? 0 : 1)))) % list.length : (i + 1) % list.length;
-    const [n, bg, fg] = list[i];
+    const [n, bg, fg] = list[cur];
     $('play').style.background = bg; $('name').style.color = fg;
     $('name').textContent = cfg.showName ? n + '色' : '';
     const t0 = performance.now();
     await wait(300);
-    for (let k = 0; k < cfg.rep && my === run; k++) { await speak(n); if (my === run) await wait(600); }
+    for (let k = 0; k < cfg.rep && my === run; k++) { await speak(n); if (my === run) await wait(cfg.gap * 1000); }
     const left = cfg.sec * 1000 - (performance.now() - t0);
     if (left > 0 && my === run) await wait(left);
+    if (my === run && list.length > 1) cur = (cur + 1 + (cfg.random ? Math.floor(Math.random() * (list.length - 1)) : 0)) % list.length;
   }
-};
-function exit() {
-  run++; stopSound(); hideExit();
-  $('play').style.display = 'none'; $('set').style.display = '';
-  if (wake) { wake.release().catch(() => {}); wake = null; }
 }
-// 點畫面才出現左右兩顆退出鈕，兩顆同時按住 3 秒才退出；沒按 5 秒就收起來
-let hold = 0, hider;
-const exits = [$('exitL'), $('exitR')], down = new Set();
-const progress = p => exits.forEach(b => b.style.setProperty('--p', p + '%'));
-function stopHold() { cancelAnimationFrame(hold); hold = 0; progress(0); }
-function hideExit() { stopHold(); clearTimeout(hider); down.clear(); exits.forEach(b => b.style.display = 'none'); }
-function showExit() { exits.forEach(b => b.style.display = 'block'); clearTimeout(hider); if (!down.size) hider = setTimeout(hideExit, 5000); }
-$('play').onpointerdown = showExit;
-exits.forEach(b => {
-  b.onpointerdown = e => {
-    e.stopPropagation(); down.add(b); clearTimeout(hider);
-    if (down.size < 2) return;
-    const t0 = performance.now();
-    const step = () => {
-      const p = (performance.now() - t0) / 3000;
-      if (p >= 1) return exit();
-      progress(p * 100);
-      hold = requestAnimationFrame(step);
-    };
-    step();
-  };
-  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => {
-    if (!down.delete(b)) return;
-    stopHold(); showExit();
-  });
-});
+$('start').onclick = () => {
+  list = COLORS.filter(c => cfg.on.includes(c[0]));
+  if (!list.length) { say('請至少選一個顏色'); alert('請至少選一個顏色'); return; }
+  if (recorder) return;
+  unlock(); stopSound(); cache.clear();
+  $('play').style.display = 'block'; $('set').style.display = 'none';
+  keepAwake();
+  cur = cfg.random ? Math.floor(Math.random() * list.length) : 0;
+  setPaused(false); loop();
+};
+// 暫停停在目前顏色；繼續時從這個顏色重新唸
+$('pause').onclick = () => {
+  unlock(); setPaused(!paused);
+  if (paused) { run++; stopSound(); } else loop();
+};
 $('play').oncontextmenu = e => e.preventDefault();
-addEventListener('keydown', e => { if ($('play').style.display === 'block' && (e.key === 'Escape' || e.key === 'Backspace')) { e.preventDefault(); exit(); } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && $('play').style.display === 'block') { unlock(); keepAwake(); } });
 render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
