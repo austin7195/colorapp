@@ -46,18 +46,23 @@ async function readPicture(file) {
     const g = c.getContext('2d'); g.drawImage(img, 0, 0, w, h);
     const im = g.getImageData(0, 0, w, h), d = im.data;
     const dark = i => d[i * 4 + 3] > 0 && Math.max(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]) < 45;
-    if (![0, w - 1, w * (h - 1), w * h - 1].every(dark)) return { url: c.toDataURL('image/jpeg', 0.9), cut: false };
-    const todo = [], seen = new Uint8Array(w * h);
-    const visit = i => { if (!seen[i] && dark(i)) { seen[i] = 1; todo.push(i); } };
-    for (let x = 0; x < w; x++) { visit(x); visit(w * (h - 1) + x); }
-    for (let y = 0; y < h; y++) { visit(w * y); visit(w * y + w - 1); }
-    while (todo.length) {
-      const i = todo.pop(), x = i % w; d[i * 4 + 3] = 0;
-      if (x > 0) visit(i - 1); if (x < w - 1) visit(i + 1); if (i >= w) visit(i - w); if (i < w * (h - 1)) visit(i + w);
+    // 本來就有透明背景的 PNG：保留透明（放在白色圓底上就是白的）
+    let clear = 0;
+    for (let i = 0; i < w * h; i++) if (d[i * 4 + 3] < 250) clear++;
+    if (clear <= w * h * 0.005) {
+      if (![0, w - 1, w * (h - 1), w * h - 1].every(dark)) return { url: c.toDataURL('image/jpeg', 0.9), cut: false };
+      const todo = [], seen = new Uint8Array(w * h);
+      const visit = i => { if (!seen[i] && dark(i)) { seen[i] = 1; todo.push(i); } };
+      for (let x = 0; x < w; x++) { visit(x); visit(w * (h - 1) + x); }
+      for (let y = 0; y < h; y++) { visit(w * y); visit(w * y + w - 1); }
+      while (todo.length) {
+        const i = todo.pop(), x = i % w; d[i * 4 + 3] = 0;
+        if (x > 0) visit(i - 1); if (x < w - 1) visit(i + 1); if (i >= w) visit(i - w); if (i < w * (h - 1)) visit(i + w);
+      }
     }
     let x0 = w, y0 = h, x1 = 0, y1 = 0, n = 0;
     for (let i = 0; i < w * h; i++) if (d[i * 4 + 3]) { const x = i % w, y = (i - x) / w; n++; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    if (n < w * h * 0.03) { g.clearRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h); return { url: c.toDataURL('image/jpeg', 0.9), cut: false }; }
+    if (n < w * h * 0.03) { g.clearRect(0, 0, w, h); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h); return { url: c.toDataURL('image/jpeg', 0.9), cut: false }; }
     g.putImageData(im, 0, 0);
     const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
     o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
