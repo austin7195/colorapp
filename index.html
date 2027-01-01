@@ -44,12 +44,21 @@ input[type=checkbox]{width:36px;height:36px}
 #editor{position:fixed;inset:0;overflow:auto;background:#fff;display:flex;flex-direction:column;gap:14px;padding:max(28px,env(safe-area-inset-top)) max(24px,calc(50% - 300px)) 28px;font-size:30px}
 #editor>*{flex:none}
 #editor[hidden]{display:none}
-#preview{align-self:center;width:240px;height:240px;border-radius:50%;box-shadow:0 0 0 3px #ccc;display:flex;align-items:center;justify-content:center;font-size:150px;line-height:1}
-#preview img{width:84%;height:84%;object-fit:contain}
-#preview img.photo{width:100%;height:100%;border-radius:50%;object-fit:cover}
-#done{background:#1565C0;color:#fff;font-weight:700;min-height:72px}
+.item-row{display:flex;align-items:center;gap:16px;padding:10px;border:3px solid transparent;border-bottom-color:#ddd;border-radius:14px}
+.item-row.sel{border-color:#141414}
+.thumb{flex:none;width:84px;height:84px;display:flex;align-items:center;justify-content:center;font-size:60px;line-height:1}
+.thumb img{width:100%;height:100%;object-fit:contain}
+.thumb img.photo{border-radius:50%;object-fit:cover}
+.mid{flex:1;min-width:0}
+.mid small{display:block;font-size:20px;color:#555}
+.mid input{-webkit-user-select:text;user-select:text;width:100%;font:inherit;font-size:34px;font-weight:700;padding:4px 10px;border:2px solid #999;border-radius:10px}
+.mid input[readonly]{border-color:transparent}
+.del{flex:none;padding:0 20px;border-color:#C62828;color:#C62828}
+.del:disabled,#add:disabled{opacity:.35}
+#addBuiltin[hidden]{display:none}
+#add{background:#1565C0;color:#fff;font-weight:700}
+#done{min-height:72px;font-weight:700}
 #own[hidden]{display:none}
-#itemName{-webkit-user-select:text;user-select:text;display:block;width:100%;font:inherit;font-size:32px;min-height:62px;padding:0 16px;border:2px solid #999;border-radius:14px}
 #colors .pic img{object-fit:contain}
 #colors .pic img.photo{width:44px;height:44px;border-radius:50%;object-fit:cover}
 #pic img.photo{width:100%;height:100%;border-radius:50%;object-fit:cover}
@@ -105,13 +114,12 @@ input[type=checkbox]{width:36px;height:36px}
 </main>
 <div id="editor" hidden>
   <div id="editTitle"></div>
-  <div id="preview"></div>
-  <label>名稱<input type="text" id="itemName" maxlength="6" autocomplete="off"></label>
-  <button id="pickPic">從照片選圖片</button>
-  <button id="resetPic"></button>
+  <div id="list"></div>
+  <button id="add">＋ 新增圖片和名稱</button>
+  <button id="addBuiltin" hidden></button>
   <input type="file" id="file" accept="image/*" hidden>
   <div class="note" id="picMsg" aria-live="polite"></div>
-  <div class="note">圖片只存在這台裝置，不會上傳</div>
+  <div class="note">點一列，回主畫面就能錄音、試聽它。圖片只存在這台裝置，不會上傳</div>
   <button id="done">完成</button>
 </div>
 <div id="play"><div id="pic" aria-hidden="true"></div><div id="name"></div><button id="pause" aria-label="暫停，按住 3 秒回設定"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="icon" d=""/></svg></button></div>

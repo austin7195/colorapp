@@ -1,22 +1,32 @@
 const COLORS = [['紅','#E5231B','#fff'],['橘','#F57C00','#141414'],['黃','#FFD600','#141414'],['綠','#2E7D32','#fff'],['藍','#1565C0','#fff'],['天藍','#6EC6F5','#141414'],['紫','#7B1FA2','#fff'],['粉紅','#F48FB1','#141414'],['咖啡','#795548','#fff'],['灰','#9E9E9E','#141414'],['黑','#141414','#fff'],['白','#FFFFFF','#141414']];
 const ITEMS = { '紅':['蘋果','🍎'], '橘':['橘子','🍊'], '黃':['香蕉',''], '綠':['小黃瓜','🥒'], '藍':['鯨魚','🐳'], '天藍':['水滴','💧'], '紫':['葡萄','🍇'], '粉紅':['小豬','🐷'], '咖啡':['小熊','🐻'], '灰':['大象','🐘'], '黑':['貓咪','🐈‍⬛'], '白':['兔子','🐇'] };
 const $ = id => document.getElementById(id);
-const cfg = { mode: 'color', src: 'rec', sec: 5, rep: 3, rate: 0.8, tail: 1.5, gap: 2, showName: true, random: false, names: {}, on: ['紅','黃','藍','綠'], cur: '紅' };
+const cfg = { mode: 'color', src: 'rec', sec: 5, rep: 3, rate: 0.8, tail: 1.5, gap: 2, showName: true, random: false, names: {}, items: {}, on: ['紅','黃','藍','綠'], cur: '紅' };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('colorCfg')) || {}); } catch (e) {}
 const save = () => { try { localStorage.setItem('colorCfg', JSON.stringify(cfg)); } catch (e) {} };
 const say = t => { $('msg').textContent = t; };
 const isItem = () => cfg.mode === 'item';
-const itemName = n => (cfg.names[n] || '').trim() || ITEMS[n][0];
-const phrase = n => n + '色' + (isItem() ? '的' + itemName(n) : '');
-// 兩個模式的錄音分開存；改過名稱的另外存，換回原名時舊錄音還在
-const recKey = n => !isItem() ? n : itemName(n) === ITEMS[n][0] ? 'item:' + n : 'item:' + n + ':' + itemName(n);
+// 每個顏色有一串「圖片＋名稱」；id 'd' 是內建的那一個
+const builtin = n => ({ id: 'd', name: ITEMS[n][0] });
+function itemsOf(n) {
+  if (cfg.items[n]) return cfg.items[n];
+  // 舊版只有一張：有換過圖片或名稱就沿用
+  const name = (cfg.names[n] || '').trim(), own = recs['pic:' + n];
+  return [name || own ? { id: '0', name: name || ITEMS[n][0], pic: own ? 'pic:' + n : null } : builtin(n)];
+}
+const edit = n => cfg.items[n] || (cfg.items[n] = itemsOf(n));
+const chosen = {}; // 每個顏色目前選的（播放時抽到的，或設定頁點的）
+const current = n => itemsOf(n).find(x => x.id === chosen[n]) || itemsOf(n)[0];
+const itemName = (n, it = current(n)) => it.name.trim();
+const phrase = (n, it) => n + '色' + (isItem() && itemName(n, it) ? '的' + itemName(n, it) : '');
+// 兩個模式的錄音分開存；每個名稱各有自己的錄音
+const recKey = (n, it) => !isItem() ? n : itemName(n, it) === ITEMS[n][0] ? 'item:' + n : 'item:' + n + ':' + itemName(n, it);
 // 自己選的圖片和錄音放在同一個資料庫，只存在這台裝置
-const pic = n => {
-  const own = recs['pic:' + n];
+const pic = (n, it = current(n)) => {
+  const own = it.pic && recs[it.pic];
   if (own) return '<img class="' + (own.cut ? 'cut' : 'photo') + '" src="' + own.url + '" alt="">';
   return ITEMS[n][1] || '<img src="banana.svg" alt="">';
 };
-
 // 錄音存在 IndexedDB
 const recs = {};
 const db = new Promise((ok, no) => { const r = indexedDB.open('colorApp', 1); r.onupgradeneeded = () => r.result.createObjectStore('rec'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
@@ -99,11 +109,7 @@ function render() {
   $('modeColor').setAttribute('aria-pressed', !isItem());
   $('modeItem').setAttribute('aria-pressed', isItem());
   $('own').hidden = !isItem();
-  $('ownTitle').textContent = cfg.cur + '色配的東西';
-  $('editTitle').textContent = cfg.cur + '色配的東西';
-  if (isItem()) $('preview').innerHTML = pic(cfg.cur);
-  if (document.activeElement !== $('itemName')) $('itemName').value = itemName(cfg.cur);
-  $('resetPic').textContent = '換回' + ITEMS[cfg.cur][0];
+  $('ownTitle').textContent = cfg.cur + '色配的東西（' + itemsOf(cfg.cur).length + ' 個）';
   $('srcRec').setAttribute('aria-pressed', cfg.src === 'rec');
   $('srcSys').setAttribute('aria-pressed', cfg.src === 'sys');
   $('sec').value = cfg.sec; $('secV').textContent = cfg.sec + ' 秒';
@@ -173,24 +179,54 @@ $('srcRec').onclick = () => { cfg.src = 'rec'; save(); render(); };
 $('srcSys').onclick = () => { cfg.src = 'sys'; save(); render(); };
 for (const k of ['sec', 'rate', 'tail', 'gap']) $(k).oninput = e => { cfg[k] = +e.target.value; save(); render(); };
 for (const k of ['showName', 'random']) $(k).onchange = e => { cfg[k] = e.target.checked; save(); };
-$('edit').onclick = () => { if (recorder) return; $('picMsg').textContent = ''; $('editor').hidden = false; render(); };
-$('done').onclick = () => { $('itemName').blur(); $('editor').hidden = true; render(); };
-$('itemName').oninput = e => { cfg.names[cfg.cur] = e.target.value; save(); render(); };
-$('itemName').onblur = () => render();
-$('itemName').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
-$('pickPic').onclick = () => $('file').click();
+const MAX = 6;
+function renderList() {
+  const n = cfg.cur, list = itemsOf(n);
+  $('editTitle').textContent = n + '色配的東西（' + list.length + ' 個）';
+  $('list').textContent = '';
+  for (const it of list) {
+    const row = document.createElement('div');
+    row.className = 'item-row' + (current(n).id === it.id ? ' sel' : '');
+    row.innerHTML = '<span class="thumb">' + pic(n, it) + '</span><span class="mid"><input type="text" maxlength="6" autocomplete="off" aria-label="名稱" placeholder="打名稱"><small></small></span><button class="del">刪除</button>';
+    const input = row.querySelector('input'), del = row.querySelector('.del');
+    input.value = it.name; input.readOnly = it.id === 'd';
+    row.querySelector('small').textContent = it.id === 'd' ? '內建' : '你的圖片';
+    row.onclick = () => {
+      chosen[n] = it.id;
+      [...$('list').children].forEach(r => r.classList.toggle('sel', r === row));
+      render();
+    };
+    input.oninput = () => { edit(n).find(x => x.id === it.id).name = input.value; save(); render(); };
+    input.onkeydown = e => { if (e.key === 'Enter') input.blur(); };
+    del.disabled = list.length < 2;
+    del.onclick = async e => {
+      e.stopPropagation();
+      if (!confirm('刪除「' + (it.name || '未命名') + '」？')) return;
+      cfg.items[n] = edit(n).filter(x => x.id !== it.id); save();
+      if (it.pic) await drop(it.pic);
+      renderList(); render();
+    };
+    $('list').appendChild(row);
+  }
+  $('add').disabled = list.length >= MAX;
+  $('add').textContent = list.length >= MAX ? '最多 ' + MAX + ' 個' : '＋ 新增圖片和名稱';
+  $('addBuiltin').hidden = list.length >= MAX || list.some(x => x.id === 'd');
+  $('addBuiltin').textContent = '加回內建的' + ITEMS[n][0];
+}
+$('edit').onclick = () => { if (recorder) return; $('picMsg').textContent = ''; $('editor').hidden = false; renderList(); };
+$('done').onclick = () => { $('editor').hidden = true; render(); };
+$('add').onclick = () => $('file').click();
 $('file').onchange = async e => {
   const f = e.target.files[0], n = cfg.cur;
   e.target.value = '';
   if (!f) return;
-  try { await store('pic:' + n, await readPicture(f)); say(''); $('picMsg').textContent = '圖片已換好'; }
-  catch (err) { delete recs['pic:' + n]; $('picMsg').textContent = '這張圖片無法使用，請換一張'; }
-  render();
+  const id = Date.now().toString(36), key = 'pic:' + n + ':' + id;
+  try { await store(key, await readPicture(f)); } catch (err) { delete recs[key]; $('picMsg').textContent = '這張圖片無法使用，請換一張'; return; }
+  edit(n).push({ id, name: '', pic: key }); chosen[n] = id; save();
+  $('picMsg').textContent = '已新增，請打名稱'; renderList(); render();
+  $('list').lastElementChild.querySelector('input').focus();
 };
-$('resetPic').onclick = async () => {
-  const n = cfg.cur;
-  delete cfg.names[n]; save(); await drop('pic:' + n); $('picMsg').textContent = ''; render();
-};
+$('addBuiltin').onclick = () => { const n = cfg.cur; edit(n).unshift(builtin(n)); save(); renderList(); render(); };
 $('minus').onclick = () => { cfg.rep = Math.max(1, cfg.rep - 1); save(); render(); };
 $('plus').onclick = () => { cfg.rep = Math.min(10, cfg.rep + 1); save(); render(); };
 $('test').onclick = () => { unlock(); stopSound(); if (cfg.src === 'rec' && !recs[recKey(cfg.cur)]) say('這個顏色還沒錄音，先用系統語音'); speak(cfg.cur); };
@@ -202,10 +238,17 @@ function setPaused(p) {
   $('icon').setAttribute('d', p ? 'M7 4l14 8-14 8z' : 'M6 4h4v16H6zM14 4h4v16h-4z');
   $('pause').setAttribute('aria-label', (p ? '繼續' : '暫停') + '，按住 3 秒回設定');
 }
-async function loop() {
+function pick(n) {
+  const list = itemsOf(n), others = list.filter(x => x.id !== chosen[n]);
+  const from = others.length ? others : list;
+  chosen[n] = from[Math.floor(Math.random() * from.length)].id;
+}
+async function loop(resume) {
   const my = ++run;
   while (my === run) {
     const [n, bg, fg] = list[cur];
+    if (isItem() && !resume) pick(n);
+    resume = false;
     $('play').style.background = bg; $('name').style.color = fg;
     $('name').textContent = cfg.showName ? phrase(n) : '';
     $('name').style.setProperty('--n', phrase(n).length);
@@ -227,6 +270,7 @@ $('start').onclick = () => {
   $('play').style.display = 'block'; $('set').style.display = 'none';
   keepAwake();
   cur = cfg.random ? Math.floor(Math.random() * list.length) : 0;
+  for (const k in chosen) delete chosen[k];
   setPaused(false); loop();
 };
 function exit() {
@@ -240,7 +284,7 @@ function exit() {
 let hold = 0, ready = false;
 const ring = p => $('pause').style.setProperty('--p', p + '%');
 function endHold() { cancelAnimationFrame(hold); hold = 0; ring(0); }
-function toggle() { unlock(); setPaused(!paused); if (paused) { run++; stopSound(); } else loop(); }
+function toggle() { unlock(); setPaused(!paused); if (paused) { run++; stopSound(); } else loop(true); }
 function release() {
   if (!ready) return false;
   ready = false; ring(0);
