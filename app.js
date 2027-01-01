@@ -226,9 +226,10 @@ $('start').onclick = () => {
   setPaused(false); loop();
 };
 function exit() {
-  run++; stopSound();
-  $('play').style.display = 'none'; $('set').style.display = '';
-  if (wake) { wake.release().catch(() => {}); wake = null; }
+  run++; stopSound(); save();
+  if (wake) wake.release().catch(() => {});
+  // 整頁重新載入回設定：iPad 上切回原頁面後會點不動
+  location.reload();
 }
 // 點一下：暫停／繼續（繼續時從目前顏色重新唸）；按住 3 秒再放開：回設定
 // 手指離開後才切換畫面，避免 iPad 在按住途中把按鈕藏掉而讓觸控卡住
