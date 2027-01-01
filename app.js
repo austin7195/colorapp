@@ -141,14 +141,28 @@ $('start').onclick = async () => {
   }
 };
 function exit() {
-  run++; stopSound();
+  run++; stopSound(); hideExit();
   $('play').style.display = 'none'; $('set').style.display = '';
   if (wake) { wake.release().catch(() => {}); wake = null; }
 }
-let hold;
-const cancel = () => clearTimeout(hold);
-$('corner').onpointerdown = () => { cancel(); hold = setTimeout(exit, 3000); };
-for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('corner').addEventListener(ev, cancel);
+// 點畫面才出現退出鈕，按住 3 秒退出；5 秒沒按就收起來
+let hold = 0, hider;
+function hideExit() { cancelAnimationFrame(hold); clearTimeout(hider); hold = 0; $('exit').style.display = 'none'; $('exit').style.setProperty('--p', '0%'); }
+function showExit() { $('exit').style.display = 'block'; clearTimeout(hider); hider = setTimeout(hideExit, 5000); }
+$('play').onpointerdown = showExit;
+$('exit').onpointerdown = e => {
+  e.stopPropagation(); clearTimeout(hider); cancelAnimationFrame(hold);
+  const t0 = performance.now();
+  const step = () => {
+    const p = (performance.now() - t0) / 3000;
+    if (p >= 1) return exit();
+    $('exit').style.setProperty('--p', p * 100 + '%');
+    hold = requestAnimationFrame(step);
+  };
+  step();
+};
+const release = () => { if (!hold) return; cancelAnimationFrame(hold); hold = 0; $('exit').style.setProperty('--p', '0%'); showExit(); };
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('exit').addEventListener(ev, release);
 $('play').oncontextmenu = e => e.preventDefault();
 addEventListener('keydown', e => { if ($('play').style.display === 'block' && (e.key === 'Escape' || e.key === 'Backspace')) { e.preventDefault(); exit(); } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && $('play').style.display === 'block') { unlock(); keepAwake(); } });
