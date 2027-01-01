@@ -145,24 +145,32 @@ function exit() {
   $('play').style.display = 'none'; $('set').style.display = '';
   if (wake) { wake.release().catch(() => {}); wake = null; }
 }
-// 點畫面才出現退出鈕，按住 3 秒退出；5 秒沒按就收起來
+// 點畫面才出現左右兩顆退出鈕，兩顆同時按住 3 秒才退出；沒按 5 秒就收起來
 let hold = 0, hider;
-function hideExit() { cancelAnimationFrame(hold); clearTimeout(hider); hold = 0; $('exit').style.display = 'none'; $('exit').style.setProperty('--p', '0%'); }
-function showExit() { $('exit').style.display = 'block'; clearTimeout(hider); hider = setTimeout(hideExit, 5000); }
+const exits = [$('exitL'), $('exitR')], down = new Set();
+const progress = p => exits.forEach(b => b.style.setProperty('--p', p + '%'));
+function stopHold() { cancelAnimationFrame(hold); hold = 0; progress(0); }
+function hideExit() { stopHold(); clearTimeout(hider); down.clear(); exits.forEach(b => b.style.display = 'none'); }
+function showExit() { exits.forEach(b => b.style.display = 'block'); clearTimeout(hider); if (!down.size) hider = setTimeout(hideExit, 5000); }
 $('play').onpointerdown = showExit;
-$('exit').onpointerdown = e => {
-  e.stopPropagation(); clearTimeout(hider); cancelAnimationFrame(hold);
-  const t0 = performance.now();
-  const step = () => {
-    const p = (performance.now() - t0) / 3000;
-    if (p >= 1) return exit();
-    $('exit').style.setProperty('--p', p * 100 + '%');
-    hold = requestAnimationFrame(step);
+exits.forEach(b => {
+  b.onpointerdown = e => {
+    e.stopPropagation(); down.add(b); clearTimeout(hider);
+    if (down.size < 2) return;
+    const t0 = performance.now();
+    const step = () => {
+      const p = (performance.now() - t0) / 3000;
+      if (p >= 1) return exit();
+      progress(p * 100);
+      hold = requestAnimationFrame(step);
+    };
+    step();
   };
-  step();
-};
-const release = () => { if (!hold) return; cancelAnimationFrame(hold); hold = 0; $('exit').style.setProperty('--p', '0%'); showExit(); };
-for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('exit').addEventListener(ev, release);
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => {
+    if (!down.delete(b)) return;
+    stopHold(); showExit();
+  });
+});
 $('play').oncontextmenu = e => e.preventDefault();
 addEventListener('keydown', e => { if ($('play').style.display === 'block' && (e.key === 'Escape' || e.key === 'Backspace')) { e.preventDefault(); exit(); } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && $('play').style.display === 'block') { unlock(); keepAwake(); } });
