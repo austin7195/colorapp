@@ -230,24 +230,31 @@ function exit() {
   $('play').style.display = 'none'; $('set').style.display = '';
   if (wake) { wake.release().catch(() => {}); wake = null; }
 }
-// 點一下：暫停／繼續（繼續時從目前顏色重新唸）；按住 3 秒：回設定
-let hold = 0;
+// 點一下：暫停／繼續（繼續時從目前顏色重新唸）；按住 3 秒再放開：回設定
+// 手指離開後才切換畫面，避免 iPad 在按住途中把按鈕藏掉而讓觸控卡住
+let hold = 0, ready = false;
 const ring = p => $('pause').style.setProperty('--p', p + '%');
 function endHold() { cancelAnimationFrame(hold); hold = 0; ring(0); }
 function toggle() { unlock(); setPaused(!paused); if (paused) { run++; stopSound(); } else loop(); }
+function release() {
+  if (!ready) return false;
+  ready = false; ring(0);
+  setTimeout(exit, 80);
+  return true;
+}
 $('pause').onpointerdown = () => {
-  endHold();
+  endHold(); ready = false;
   const t0 = performance.now();
   const step = () => {
     const p = (performance.now() - t0) / 3000;
-    if (p >= 1) { endHold(); return exit(); }
+    if (p >= 1) { hold = 0; ready = true; ring(100); $('icon').setAttribute('d', 'M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z'); return; }
     ring(p * 100);
     hold = requestAnimationFrame(step);
   };
   step();
 };
-$('pause').onpointerup = () => { if (!hold) return; endHold(); toggle(); };
-$('pause').onpointercancel = $('pause').onpointerleave = endHold;
+$('pause').onpointerup = () => { if (release() || !hold) return; endHold(); toggle(); };
+$('pause').onpointercancel = $('pause').onpointerleave = () => { if (!release()) endHold(); };
 $('pause').onclick = e => { if (e.detail === 0) toggle(); }; // 鍵盤操作
 $('play').oncontextmenu = e => e.preventDefault();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && $('play').style.display === 'block') { unlock(); keepAwake(); } });

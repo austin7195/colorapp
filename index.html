@@ -15,7 +15,7 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#fff;color:#141414;font-family:'PingFang TC','Noto Sans TC',sans-serif;font-size:26px}
-#set{display:grid;grid-template-columns:minmax(0,1fr);gap:24px 56px;padding:max(24px,env(safe-area-inset-top)) 24px 32px;max-width:1200px;margin:0 auto}
+#set{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;display:grid;grid-template-columns:minmax(0,1fr);gap:24px 56px;padding:max(24px,env(safe-area-inset-top)) 24px 32px;max-width:1200px;margin:0 auto}
 @media (min-width:800px){#set{grid-template-columns:repeat(2,minmax(0,1fr));padding-left:40px;padding-right:40px}}
 h1{margin:0;font-size:40px;grid-column:1/-1}
 .col{display:flex;flex-direction:column;gap:16px}
@@ -41,7 +41,7 @@ input[type=checkbox]{width:36px;height:36px}
 .item #name{white-space:nowrap;letter-spacing:.04em;font-size:min(13vw,130px,calc(90vw / var(--n,6)));bottom:5%}
 #own{display:flex;flex-direction:column;gap:12px;border:2px solid #1565C0;border-radius:14px;padding:16px}
 #own[hidden]{display:none}
-#itemName{display:block;width:100%;font:inherit;font-size:32px;min-height:62px;padding:0 16px;border:2px solid #999;border-radius:14px}
+#itemName{-webkit-user-select:text;user-select:text;display:block;width:100%;font:inherit;font-size:32px;min-height:62px;padding:0 16px;border:2px solid #999;border-radius:14px}
 #colors .pic img{object-fit:contain}
 #colors .pic img.photo{width:44px;height:44px;border-radius:50%;object-fit:cover}
 #pic img.photo{width:100%;height:100%;border-radius:50%;object-fit:cover}
@@ -89,7 +89,7 @@ input[type=checkbox]{width:36px;height:36px}
   </div>
   <label class="row">顯示顏色文字<input type="checkbox" id="showName"></label>
   <label class="row">隨機順序<input type="checkbox" id="random"></label>
-  <div class="note">播放中右上角按鈕：點一下暫停，按住 3 秒回設定</div>
+  <div class="note">播放中右上角按鈕：點一下暫停，按住 3 秒，出現打勾後放開回設定</div>
   <button id="start">開始播放</button>
 </div>
 </main>
