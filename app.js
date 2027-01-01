@@ -124,7 +124,7 @@ let list = [], cur = 0, paused = false;
 function setPaused(p) {
   paused = p;
   $('icon').setAttribute('d', p ? 'M7 4l14 8-14 8z' : 'M6 4h4v16H6zM14 4h4v16h-4z');
-  $('pause').setAttribute('aria-label', p ? '繼續' : '暫停');
+  $('pause').setAttribute('aria-label', (p ? '繼續' : '暫停') + '，按住 3 秒回設定');
 }
 async function loop() {
   const my = ++run;
@@ -150,11 +150,25 @@ $('start').onclick = () => {
   cur = cfg.random ? Math.floor(Math.random() * list.length) : 0;
   setPaused(false); loop();
 };
-// 暫停停在目前顏色；繼續時從這個顏色重新唸
-$('pause').onclick = () => {
-  unlock(); setPaused(!paused);
-  if (paused) { run++; stopSound(); } else loop();
+// 點一下：暫停／繼續（繼續時從目前顏色重新唸）；按住 3 秒：回設定
+let hold = 0;
+const ring = p => $('pause').style.setProperty('--p', p + '%');
+function endHold() { cancelAnimationFrame(hold); hold = 0; ring(0); }
+function toggle() { unlock(); setPaused(!paused); if (paused) { run++; stopSound(); } else loop(); }
+$('pause').onpointerdown = () => {
+  endHold();
+  const t0 = performance.now();
+  const step = () => {
+    const p = (performance.now() - t0) / 3000;
+    if (p >= 1) { endHold(); return exit(); }
+    ring(p * 100);
+    hold = requestAnimationFrame(step);
+  };
+  step();
 };
+$('pause').onpointerup = () => { if (!hold) return; endHold(); toggle(); };
+$('pause').onpointercancel = $('pause').onpointerleave = endHold;
+$('pause').onclick = e => { if (e.detail === 0) toggle(); }; // 鍵盤操作
 $('play').oncontextmenu = e => e.preventDefault();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && $('play').style.display === 'block') { unlock(); keepAwake(); } });
 render();

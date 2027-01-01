@@ -38,8 +38,8 @@ input[type=checkbox]{width:36px;height:36px}
 #start{min-height:76px;font-size:32px;margin-top:auto}
 #play{position:fixed;inset:0;display:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 #name{position:absolute;left:0;right:0;bottom:7%;text-align:center;font-weight:700;font-size:min(22vw,180px);letter-spacing:.08em}
-#pause{position:absolute;right:max(20px,env(safe-area-inset-right));top:max(44px,calc(env(safe-area-inset-top) + 12px));width:96px;height:96px;padding:0;border:4px solid #fff;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;display:flex;align-items:center;justify-content:center}
-#pause svg{width:44px;height:44px;fill:#fff}
+#pause{position:absolute;right:max(20px,env(safe-area-inset-right));top:max(44px,calc(env(safe-area-inset-top) + 12px));width:104px;height:104px;padding:8px;border:0;border-radius:50%;background:conic-gradient(#fff var(--p,0%),rgba(128,128,128,.8) 0);touch-action:none;-webkit-touch-callout:none}
+#pause svg{width:100%;height:100%;padding:20px;border-radius:50%;background:#222;fill:#fff;pointer-events:none}
 </style>
 </head>
 <body>
@@ -65,11 +65,11 @@ input[type=checkbox]{width:36px;height:36px}
   <div class="note">點一下選取，再點一次目前這個顏色可取消。● 表示已錄音</div>
   <label class="row">顯示顏色文字<input type="checkbox" id="showName"></label>
   <label class="row">隨機順序<input type="checkbox" id="random"></label>
-  <div class="note">播放中右上角可暫停。要回設定：把 APP 關掉再打開</div>
+  <div class="note">播放中右上角按鈕：點一下暫停，按住 3 秒回設定</div>
   <button id="start">開始播放</button>
 </div>
 </main>
-<div id="play"><div id="name"></div><button id="pause" aria-label="暫停"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="icon" d=""/></svg></button></div>
+<div id="play"><div id="name"></div><button id="pause" aria-label="暫停，按住 3 秒回設定"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="icon" d=""/></svg></button></div>
 <script src="stretch.js"></script>
 <script src="app.js"></script>
 </body>
