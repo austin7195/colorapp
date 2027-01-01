@@ -150,6 +150,11 @@ $('start').onclick = () => {
   cur = cfg.random ? Math.floor(Math.random() * list.length) : 0;
   setPaused(false); loop();
 };
+function exit() {
+  run++; stopSound();
+  $('play').style.display = 'none'; $('set').style.display = '';
+  if (wake) { wake.release().catch(() => {}); wake = null; }
+}
 // 點一下：暫停／繼續（繼續時從目前顏色重新唸）；按住 3 秒：回設定
 let hold = 0;
 const ring = p => $('pause').style.setProperty('--p', p + '%');
