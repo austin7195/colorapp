@@ -1,9 +1,14 @@
 const COLORS = [['紅','#E5231B','#fff'],['橘','#F57C00','#141414'],['黃','#FFD600','#141414'],['綠','#2E7D32','#fff'],['藍','#1565C0','#fff'],['天藍','#6EC6F5','#141414'],['紫','#7B1FA2','#fff'],['粉紅','#F48FB1','#141414'],['咖啡','#795548','#fff'],['灰','#9E9E9E','#141414'],['黑','#141414','#fff'],['白','#FFFFFF','#141414']];
+const ITEMS = { '紅':['蘋果','🍎'], '橘':['橘子','🍊'], '黃':['香蕉',''], '綠':['小黃瓜','🥒'], '藍':['鯨魚','🐳'], '天藍':['水滴','💧'], '紫':['葡萄','🍇'], '粉紅':['小豬','🐷'], '咖啡':['小熊','🐻'], '灰':['大象','🐘'], '黑':['小貓','🐈‍⬛'], '白':['兔子','🐇'] };
 const $ = id => document.getElementById(id);
-const cfg = { src: 'rec', sec: 5, rep: 3, rate: 0.8, tail: 1.5, gap: 2, showName: true, random: false, on: ['紅','黃','藍','綠'], cur: '紅' };
+const cfg = { mode: 'color', src: 'rec', sec: 5, rep: 3, rate: 0.8, tail: 1.5, gap: 2, showName: true, random: false, on: ['紅','黃','藍','綠'], cur: '紅' };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('colorCfg')) || {}); } catch (e) {}
 const save = () => { try { localStorage.setItem('colorCfg', JSON.stringify(cfg)); } catch (e) {} };
 const say = t => { $('msg').textContent = t; };
+const isItem = () => cfg.mode === 'item';
+const phrase = n => n + '色' + (isItem() ? '的' + ITEMS[n][0] : '');
+const recKey = n => isItem() ? 'item:' + n : n; // 兩個模式的錄音分開存
+const pic = n => ITEMS[n][1] || '<img src="banana.svg" alt="">';
 
 // 錄音存在 IndexedDB
 const recs = {};
@@ -27,9 +32,9 @@ function stopSound() {
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const cache = new Map();
 async function speak(name) {
-  const rec = cfg.src === 'rec' && recs[name];
+  const rec = cfg.src === 'rec' && recs[recKey(name)];
   if (rec) {
-    const key = [name, cfg.rate, cfg.tail, rec.stamp].join('|');
+    const key = [recKey(name), cfg.rate, cfg.tail, rec.stamp].join('|');
     if (!cache.has(key)) {
       const out = shapeVoice(rec.data, rec.sr, cfg.rate, cfg.tail);
       const b = ac.createBuffer(1, Math.max(1, out.length), rec.sr);
@@ -40,7 +45,7 @@ async function speak(name) {
     await new Promise(ok => { s.onended = ok; s.start(); setTimeout(ok, s.buffer.duration * 1000 + 500); });
   } else if (window.speechSynthesis) {
     await new Promise(ok => {
-      const u = new SpeechSynthesisUtterance(name + '色');
+      const u = new SpeechSynthesisUtterance(phrase(name));
       u.lang = 'zh-TW'; u.rate = cfg.rate;
       const v = speechSynthesis.getVoices().find(v => /zh[-_]TW/i.test(v.lang) && v.localService);
       if (v) u.voice = v;
@@ -51,6 +56,8 @@ async function speak(name) {
 }
 
 function render() {
+  $('modeColor').setAttribute('aria-pressed', !isItem());
+  $('modeItem').setAttribute('aria-pressed', isItem());
   $('srcRec').setAttribute('aria-pressed', cfg.src === 'rec');
   $('srcSys').setAttribute('aria-pressed', cfg.src === 'sys');
   $('sec').value = cfg.sec; $('secV').textContent = cfg.sec + ' 秒';
@@ -59,13 +66,14 @@ function render() {
   $('tail').value = cfg.tail; $('tailV').textContent = (+cfg.tail).toFixed(1) + ' 秒';
   $('gap').value = cfg.gap; $('gapV').textContent = (+cfg.gap).toFixed(1) + ' 秒';
   $('showName').checked = cfg.showName; $('random').checked = cfg.random;
-  if (!recorder) $('rec').textContent = (recs[cfg.cur] ? '重新錄音：' : '錄音：') + cfg.cur + '色';
-  $('test').textContent = '試聽「' + cfg.cur + '色」';
+  if (!recorder) $('rec').textContent = (recs[recKey(cfg.cur)] ? '重新錄音：' : '錄音：') + phrase(cfg.cur);
+  $('test').textContent = '試聽「' + phrase(cfg.cur) + '」';
   [...$('colors').children].forEach((b, i) => {
     const n = COLORS[i][0];
     b.setAttribute('aria-pressed', cfg.on.includes(n));
     b.classList.toggle('cur', cfg.cur === n);
-    b.querySelector('.dot').textContent = recs[n] ? '●' : '';
+    b.querySelector('.pic').innerHTML = isItem() ? pic(n) : '';
+    b.querySelector('.dot').textContent = recs[recKey(n)] ? '●' : '';
   });
 }
 
@@ -73,7 +81,7 @@ let recorder = null;
 $('rec').onclick = async () => {
   unlock(); stopSound();
   if (recorder) { if (recorder.state === 'recording') recorder.stop(); return; }
-  const name = cfg.cur;
+  const name = cfg.cur, key = recKey(name), text = phrase(name);
   let stream;
   recorder = { state: 'starting' };
   try {
@@ -91,19 +99,19 @@ $('rec').onclick = async () => {
       const a = await new Promise((ok, no) => ac.decodeAudioData(raw, ok, no));
       const data = new Float32Array(a.getChannelData(0));
       if (!shapeVoice(data, a.sampleRate, 1, 0).length) say('沒有聽到聲音，請再錄一次');
-      else { await store(name, { data, sr: a.sampleRate, stamp: Date.now() }); say(name + '色 已錄好'); }
+      else { await store(key, { data, sr: a.sampleRate, stamp: Date.now() }); say(text + ' 已錄好'); }
     } catch (e) { say('錄音處理失敗，請再試一次'); }
     render();
   };
   recorder.start(); say('錄音中，唸完再按一次停止');
-  $('rec').classList.add('on'); $('rec').textContent = '停止錄音：' + name + '色';
+  $('rec').classList.add('on'); $('rec').textContent = '停止錄音：' + text;
 };
 
 COLORS.forEach(([n, bg, fg]) => {
   const b = document.createElement('button');
   b.style.background = bg; b.style.color = fg;
   if (n === '白') b.style.outline = '2px solid #141414';
-  b.innerHTML = n + '<span class="dot"></span>';
+  b.innerHTML = '<span class="pic"></span>' + n + '<span class="dot"></span>';
   b.onclick = () => {
     if (!cfg.on.includes(n)) cfg.on.push(n);
     else if (cfg.cur === n) cfg.on = cfg.on.filter(x => x !== n);
@@ -111,13 +119,17 @@ COLORS.forEach(([n, bg, fg]) => {
   };
   $('colors').appendChild(b);
 });
+for (const [id, m] of [['modeColor', 'color'], ['modeItem', 'item']]) $(id).onclick = () => {
+  if (recorder) return;
+  stopSound(); cfg.mode = m; say(''); save(); render();
+};
 $('srcRec').onclick = () => { cfg.src = 'rec'; save(); render(); };
 $('srcSys').onclick = () => { cfg.src = 'sys'; save(); render(); };
 for (const k of ['sec', 'rate', 'tail', 'gap']) $(k).oninput = e => { cfg[k] = +e.target.value; save(); render(); };
 for (const k of ['showName', 'random']) $(k).onchange = e => { cfg[k] = e.target.checked; save(); };
 $('minus').onclick = () => { cfg.rep = Math.max(1, cfg.rep - 1); save(); render(); };
 $('plus').onclick = () => { cfg.rep = Math.min(10, cfg.rep + 1); save(); render(); };
-$('test').onclick = () => { unlock(); stopSound(); if (cfg.src === 'rec' && !recs[cfg.cur]) say('這個顏色還沒錄音，先用系統語音'); speak(cfg.cur); };
+$('test').onclick = () => { unlock(); stopSound(); if (cfg.src === 'rec' && !recs[recKey(cfg.cur)]) say('這個顏色還沒錄音，先用系統語音'); speak(cfg.cur); };
 
 async function keepAwake() { try { wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
 let list = [], cur = 0, paused = false;
@@ -131,7 +143,8 @@ async function loop() {
   while (my === run) {
     const [n, bg, fg] = list[cur];
     $('play').style.background = bg; $('name').style.color = fg;
-    $('name').textContent = cfg.showName ? n + '色' : '';
+    $('name').textContent = cfg.showName ? phrase(n) : '';
+    $('pic').innerHTML = isItem() ? pic(n) : '';
     const t0 = performance.now();
     await wait(300);
     for (let k = 0; k < cfg.rep && my === run; k++) { await speak(n); if (my === run) await wait(cfg.gap * 1000); }
@@ -145,6 +158,7 @@ $('start').onclick = () => {
   if (!list.length) { say('請至少選一個顏色'); alert('請至少選一個顏色'); return; }
   if (recorder) return;
   unlock(); stopSound(); cache.clear();
+  $('play').classList.toggle('item', isItem());
   $('play').style.display = 'block'; $('set').style.display = 'none';
   keepAwake();
   cur = cfg.random ? Math.floor(Math.random() * list.length) : 0;

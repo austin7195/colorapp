@@ -33,6 +33,12 @@ input[type=checkbox]{width:36px;height:36px}
 #colors button{min-height:80px;font-size:28px;font-weight:700;border:4px solid transparent;position:relative;padding:0;opacity:.28}
 #colors button[aria-pressed=true]{opacity:1}
 #colors button.cur{border-color:#141414;box-shadow:0 0 0 3px #fff inset}
+#colors .pic:not(:empty){display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin-right:4px;border-radius:50%;background:#fff;vertical-align:middle;font-size:30px}
+#colors .pic img{width:38px;height:38px}
+#pic{display:none}
+.item #pic{display:flex;align-items:center;justify-content:center;position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);width:min(62vh,80vw);height:min(62vh,80vw);border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(0,0,0,.15);font-size:min(40vh,52vw);line-height:1}
+#pic img{width:84%;height:84%}
+.item #name{font-size:min(13vw,130px);bottom:5%}
 #colors .dot{position:absolute;right:6px;top:2px;font-size:16px}
 .note{font-size:20px;color:#555;min-height:1.4em}
 #start{min-height:76px;font-size:32px;margin-top:auto}
@@ -46,6 +52,8 @@ input[type=checkbox]{width:36px;height:36px}
 <main id="set">
 <h1>設定</h1>
 <div class="col">
+  <div>模式</div>
+  <div class="two"><button class="src" id="modeColor">認顏色</button><button class="src" id="modeItem">顏色配東西</button></div>
   <div>語音來源</div>
   <div class="two"><button class="src" id="srcRec">我的錄音</button><button class="src" id="srcSys">系統語音</button></div>
   <div class="note">要錄哪個顏色，先在「要播放的顏色」點它</div>
@@ -69,7 +77,7 @@ input[type=checkbox]{width:36px;height:36px}
   <button id="start">開始播放</button>
 </div>
 </main>
-<div id="play"><div id="name"></div><button id="pause" aria-label="暫停，按住 3 秒回設定"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="icon" d=""/></svg></button></div>
+<div id="play"><div id="pic" aria-hidden="true"></div><div id="name"></div><button id="pause" aria-label="暫停，按住 3 秒回設定"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="icon" d=""/></svg></button></div>
 <script src="stretch.js"></script>
 <script src="app.js"></script>
 </body>
