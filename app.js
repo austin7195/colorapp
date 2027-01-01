@@ -257,6 +257,8 @@ $('pause').onpointerdown = () => {
 $('pause').onpointerup = () => { if (release() || !hold) return; endHold(); toggle(); };
 $('pause').onpointercancel = $('pause').onpointerleave = () => { if (!release()) endHold(); };
 $('pause').onclick = e => { if (e.detail === 0) toggle(); }; // 鍵盤操作
+// 關掉 iPad 的兩指縮放（點兩下放大由 CSS touch-action 關掉）
+document.addEventListener('gesturestart', e => e.preventDefault());
 $('play').oncontextmenu = e => e.preventDefault();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && $('play').style.display === 'block') { unlock(); keepAwake(); } });
 render();
