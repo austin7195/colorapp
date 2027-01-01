@@ -100,6 +100,8 @@ function render() {
   $('modeItem').setAttribute('aria-pressed', isItem());
   $('own').hidden = !isItem();
   $('ownTitle').textContent = cfg.cur + '色配的東西';
+  $('editTitle').textContent = cfg.cur + '色配的東西';
+  if (isItem()) $('preview').innerHTML = pic(cfg.cur);
   if (document.activeElement !== $('itemName')) $('itemName').value = itemName(cfg.cur);
   $('resetPic').textContent = '換回' + ITEMS[cfg.cur][0];
   $('srcRec').setAttribute('aria-pressed', cfg.src === 'rec');
@@ -171,6 +173,8 @@ $('srcRec').onclick = () => { cfg.src = 'rec'; save(); render(); };
 $('srcSys').onclick = () => { cfg.src = 'sys'; save(); render(); };
 for (const k of ['sec', 'rate', 'tail', 'gap']) $(k).oninput = e => { cfg[k] = +e.target.value; save(); render(); };
 for (const k of ['showName', 'random']) $(k).onchange = e => { cfg[k] = e.target.checked; save(); };
+$('edit').onclick = () => { if (recorder) return; $('picMsg').textContent = ''; $('editor').hidden = false; render(); };
+$('done').onclick = () => { $('itemName').blur(); $('editor').hidden = true; render(); };
 $('itemName').oninput = e => { cfg.names[cfg.cur] = e.target.value; save(); render(); };
 $('itemName').onblur = () => render();
 $('itemName').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
