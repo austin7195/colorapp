@@ -114,9 +114,12 @@ async function speak(name) {
     await new Promise(ok => {
       parts.forEach((text, i) => {
         const en = /^[A-Za-z]/.test(text), u = new SpeechSynthesisUtterance(text);
-        u.lang = en ? 'en-US' : 'zh-TW'; u.rate = cfg.rate;
+        // 全大寫的字有些語音會一個字母一個字母拼；太慢的英文會糊掉
+        if (en) u.text = text.replace(/\b[A-Z]{3,}\b/g, w => w[0] + w.slice(1).toLowerCase());
+        u.lang = en ? 'en-US' : 'zh-TW'; u.rate = en ? Math.max(cfg.rate, 0.7) : cfg.rate;
         const local = voices.filter(v => v.localService && (en ? /en[-_]US/i : /zh[-_]TW/i).test(v.lang));
-        const v = (en && local.find(v => /Samantha|Ava/.test(v.name))) || local[0];
+        // 英文只指定確定正常的語音（iPad 清單裡有很多怪聲效果音），找不到就用系統預設
+        const v = en ? local.find(v => /Samantha|Ava|Allison|Google|English/i.test(v.name) && !/Eloquence|eloquence/.test(v.voiceURI)) : local[0];
         if (v) u.voice = v;
         if (i === parts.length - 1) u.onend = u.onerror = ok;
         speechSynthesis.speak(u);
