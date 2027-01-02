@@ -252,6 +252,53 @@ em.narrow{display:none}
 @media (orientation:landscape) and (max-height:500px){#set>.col:nth-of-type(2){gap:3px!important}}
 @media (orientation:landscape) and (max-height:500px){#set #colors.many #addColor{font-size:11px!important;line-height:1.1;min-height:30px}#set #colors.many button{min-height:30px}}
 @media (max-width:799px) and (orientation:portrait),(orientation:landscape) and (max-height:500px){#set #own{padding-left:8px;padding-right:6px;gap:4px}#set #ownTitle{white-space:nowrap;font-size:16px}#set #own button{padding:0 7px;font-size:15px}}
+/* 主頁標題：開發者名稱、平板兩側圖案 */
+#set h1{position:relative}
+#set #colors button:not(#addColor){white-space:nowrap;padding-left:0;padding-right:0}
+@media (orientation:landscape) and (max-height:500px){#set #colors button:not(#addColor){font-size:13px!important;gap:1px}}
+@media (min-width:800px) and (orientation:portrait){#set #colors button:not(#addColor){font-size:17px}}
+#set h1 .dev{font:bold 13px sans-serif;color:#555;white-space:nowrap}
+#set h1 .hp{display:none}
+@media (max-width:500px) and (orientation:portrait){
+ #set h1{flex-wrap:wrap;row-gap:10px;padding-top:10px;margin-bottom:8px}
+ #set h1 .dev{flex-basis:100%;text-align:right;line-height:1}
+}
+@media (orientation:landscape) and (max-height:500px){#set h1 .dev{position:absolute;right:0;bottom:6px;font-size:12px}}
+@media (min-width:800px) and (min-height:600px){
+ #set h1{gap:16px;padding:14px 0 30px}
+ #set h1 i{width:76px;height:76px;border-radius:18px;font-size:46px}
+ #set h1 .hp{display:block;width:78px;height:78px;margin:0 6px}
+ #set h1 .hp img{width:100%;height:100%;object-fit:contain;display:block}
+ #set h1 .hl{order:-1}
+ #set h1 .dev{position:absolute;right:0;bottom:4px;font-size:18px}
+}
+@media (max-width:500px) and (orientation:portrait){#set:has(#colors.many) h1{padding-top:0;row-gap:3px;margin-bottom:0}}
+/* 平板橫放：高度不夠時標題自動縮小 */
+@media (min-width:800px) and (min-height:600px) and (orientation:landscape){
+ #set h1{--t:clamp(48px,calc(100vh - 766px),72px);padding:calc((var(--t) - 48px)/3) 0 calc(6px + (var(--t) - 48px)/2)}
+ #set h1 i{width:var(--t);height:var(--t);font-size:calc(var(--t)*.6)}
+ #set h1 .hp{width:var(--t);height:var(--t)}
+}
+/* 啟動畫面 */
+#splash{position:fixed;inset:0;z-index:99;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6vmin;overflow:hidden;transition:opacity .6s;touch-action:none}
+#splash.out{opacity:0}
+#splash .t{display:grid;grid-template-columns:repeat(2,1fr);gap:3vmin}
+#splash b{width:31vmin;height:31vmin;border-radius:7vmin;display:flex;align-items:center;justify-content:center;font:bold 21vmin sans-serif;box-shadow:0 1.6vmin 0 #0003;animation:drop .6s cubic-bezier(.3,1.5,.5,1) both}
+#splash b:nth-child(1){background:#E5231B;color:#fff;transform:rotate(-6deg)}
+#splash b:nth-child(2){background:#FFD600;color:#141414;transform:rotate(4deg);animation-delay:.18s}
+#splash b:nth-child(3){background:#2E7D32;color:#fff;transform:rotate(-3deg);animation-delay:.36s}
+#splash b:nth-child(4){background:#1565C0;color:#fff;transform:rotate(6deg);animation-delay:.54s}
+#splash .p{display:flex;gap:2vmin}
+#splash .p span{width:18vmin;height:18vmin;animation:pop .5s cubic-bezier(.3,1.8,.5,1) both,hop .5s ease-in-out}
+#splash .p span:nth-child(1){animation-delay:1s,1.7s}
+#splash .p span:nth-child(2){animation-delay:1.15s,1.85s}
+#splash .p span:nth-child(3){animation-delay:1.3s,2s}
+#splash .p span:nth-child(4){animation-delay:1.45s,2.15s}
+#splash .p img{width:100%;height:100%;object-fit:contain}
+@media (orientation:landscape){#splash .t{grid-template-columns:repeat(4,1fr)}#splash b{width:26vmin;height:26vmin;font-size:18vmin}}
+@keyframes drop{from{translate:0 -70vh;scale:.6}to{translate:0 0;scale:1}}
+@keyframes pop{from{scale:0;opacity:0}to{scale:1;opacity:1}}
+@keyframes hop{50%{translate:0 -5vmin}}
 </style>
 </head>
 <body>

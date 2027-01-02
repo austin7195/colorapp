@@ -357,6 +357,7 @@ function exit() {
   run++; stopSound(); save();
   if (wake) wake.release().catch(() => {});
   // 整頁重新載入回設定：iPad 上切回原頁面後會點不動
+  try { sessionStorage.setItem('noSplash', '1'); } catch (e) {}
   location.reload();
 }
 // 點一下：暫停／繼續（繼續時從目前顏色重新唸）；按住 3 秒再放開：回設定
@@ -415,3 +416,23 @@ $('play').oncontextmenu = e => e.preventDefault();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && $('play').style.display === 'block') { unlock(); keepAwake(); } });
 render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// 主頁標題旁的圖案（平板才顯示）和開發者名稱
+{
+  const p = (n, i, side) => '<span class="hp ' + side + '">' + art(n, i) + '</span>';
+  document.querySelector('#set h1').insertAdjacentHTML('beforeend', p('紅', 0, 'hl') + p('黃', 0, 'hl') + p('綠', 1, 'hr') + p('藍', 0, 'hr') + '<small class="dev">開發者 王新宇</small>');
+}
+// 啟動畫面：只在打開 APP 時出現（播放完回設定不出現），點一下跳過
+{
+  let skip = false;
+  try { skip = !!sessionStorage.getItem('noSplash'); sessionStorage.removeItem('noSplash'); } catch (e) {}
+  if (!skip) {
+    const d = document.createElement('div');
+    d.id = 'splash';
+    d.innerHTML = '<div class="t"><b>認</b><b>識</b><b>顏</b><b>色</b></div><div class="p">' + [['紅', 0], ['黃', 0], ['綠', 1], ['藍', 0]].map(([n, i]) => '<span>' + art(n, i) + '</span>').join('') + '</div>';
+    document.body.appendChild(d);
+    const fade = () => { d.classList.add('out'); setTimeout(() => d.remove(), 600); };
+    const timer = setTimeout(fade, 2800);
+    d.onclick = () => { clearTimeout(timer); d.remove(); };
+  }
+}
