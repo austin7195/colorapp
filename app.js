@@ -95,6 +95,7 @@ function stopSound() {
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const cache = new Map();
+const ZH = /[\u3400-\u9fff]/;
 async function speak(name) {
   const rec = cfg.src === 'rec' && recs[recKey(name)];
   if (rec) {
@@ -108,14 +109,15 @@ async function speak(name) {
     const s = ac.createBufferSource(); s.buffer = cache.get(key); s.connect(ac.destination); node = s;
     await new Promise(ok => { s.onended = ok; s.start(); setTimeout(ok, s.buffer.duration * 1000 + 500); });
   } else if (window.speechSynthesis) {
-    // 中文交給中文語音、英文交給英文語音，分段接著唸
-    const parts = phrase(name).split(/([A-Za-z][A-Za-z0-9 .'’-]*)/).filter(t => t.trim());
+    // 中文交給中文語音、英文單字交給英文語音；夾在中文裡的單一字母（哆啦A夢）跟著中文一起唸
+    // NFKC：全形英文字母先轉成半形
+    const parts = phrase(name).normalize('NFKC').split(ZH.test(phrase(name)) ? /([A-Za-z]{2,}[A-Za-z0-9 .'’-]*)/ : /^$/).filter(t => t.trim());
     const voices = speechSynthesis.getVoices();
     await new Promise(ok => {
       parts.forEach((text, i) => {
-        const en = /^[A-Za-z]/.test(text), u = new SpeechSynthesisUtterance(text);
-        // 全大寫的字有些語音會一個字母一個字母拼；太慢的英文會糊掉
-        if (en) u.text = text.replace(/\b[A-Z]{3,}\b/g, w => w[0] + w.slice(1).toLowerCase());
+        const en = !ZH.test(text) && /[A-Za-z]/.test(text), u = new SpeechSynthesisUtterance(text);
+        // 大寫的字有些語音會一個字母一個字母拼，兩個字母以上一律轉小寫；太慢的英文會糊掉
+        if (en) u.text = text.replace(/[A-Za-z]{2,}/g, w => w.toLowerCase());
         u.lang = en ? 'en-US' : 'zh-TW'; u.rate = en ? Math.max(cfg.rate, 0.7) : cfg.rate;
         const local = voices.filter(v => v.localService && (en ? /en[-_]US/i : /zh[-_]TW/i).test(v.lang));
         // 英文只指定確定正常的語音（iPad 清單裡有很多怪聲效果音），找不到就用系統預設
