@@ -215,7 +215,7 @@ function renderList() {
   for (const it of list) {
     const row = document.createElement('div');
     row.className = 'item-row' + (current(n).id === it.id ? ' sel' : '');
-    row.innerHTML = '<span class="thumb">' + pic(n, it) + '</span><span class="mid"><input type="text" maxlength="6" autocomplete="off" aria-label="名稱" placeholder="打名稱"><small></small></span><button class="del">刪除</button>';
+    row.innerHTML = '<span class="thumb">' + pic(n, it) + '</span><span class="mid"><input type="text" maxlength="20" autocomplete="off" aria-label="名稱" placeholder="打名稱"><small></small></span><button class="del">刪除</button>';
     const input = row.querySelector('input'), del = row.querySelector('.del');
     input.value = it.name; input.readOnly = it.id === 'd';
     row.querySelector('small').textContent = it.id === 'd' ? '內建' : '你的圖片';
