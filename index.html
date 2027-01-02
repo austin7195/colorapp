@@ -171,6 +171,62 @@ em.narrow{display:none}
   em.wide{display:none}
   em.narrow{display:inline}
 }
+/* 全部頁面縮在畫面內 */
+@media (max-width:799px) and (orientation:portrait),(orientation:landscape) and (max-height:500px){
+  body #editor{font-size:17px;padding:max(10px,env(safe-area-inset-top)) 14px 10px;gap:7px}
+  #editor .item-row{gap:10px;padding:3px 6px;border-width:2px;border-radius:10px}
+  #editor .thumb{width:46px;height:46px;font-size:34px}
+  #editor .mid small{font-size:12px;line-height:1.2}
+  #editor .mid input{font-size:19px;padding:1px 8px}
+  #editor button{min-height:38px;border-radius:10px}
+  #editor .del{padding:0 12px}
+  #editor .note{font-size:13px;min-height:0}
+  #editor #done{min-height:44px}
+  body #picker{font-size:18px;padding:max(10px,env(safe-area-inset-top)) 14px 10px;gap:8px}
+  #picker .note{font-size:14px;min-height:0}
+  #picker #swatches{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  #picker #swatches button{min-height:54px;font-size:17px;border-width:4px;padding:0}
+  #picker #closePicker{min-height:46px}
+}
+@media (max-width:799px) and (orientation:portrait){
+  #set{gap:4px;padding-bottom:4px}
+  #set .col{gap:4px}
+  #set button{min-height:38px}
+  #set #start{min-height:48px}
+  #set #colors button{min-height:46px}
+  #set #colors .pic:not(:empty){width:28px;height:28px;margin:0;font-size:20px}
+  #set #colors .pic img,#set #colors .pic img.photo{width:24px;height:24px}
+  #set #colors.many{gap:5px}
+  #set #colors.many button{min-height:33px;flex-direction:row;gap:2px;font-size:15px}
+  #set #colors.many .pic:not(:empty){width:20px;height:20px;font-size:14px}
+  #set #colors.many .pic img,#set #colors.many .pic img.photo{width:17px;height:17px}
+}
+@media (orientation:landscape) and (max-height:500px){
+  body #set{padding-top:6px;padding-bottom:6px;gap:4px 20px}
+  #set>.col:nth-of-type(2){gap:4px}
+  #set #colors button{min-height:42px;flex-direction:row;gap:3px;font-size:15px}
+  #set #colors .pic:not(:empty){width:22px;height:22px;font-size:15px}
+  #set #colors .pic img,#set #colors .pic img.photo{width:19px;height:19px}
+  #set #colors.many{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+  #set #colors.many button{min-height:30px;font-size:13px}
+  #set #colors.many .pic{display:none}
+  #set .row{min-height:32px}
+  #set .head button{min-height:32px}
+  #set #start{min-height:40px}
+  body #editor{display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:6px 10px}
+  #editor>*{grid-column:1/-1}
+  #editor[hidden]{display:none}
+  #editor #list{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
+  #editor #add,#editor #addBuiltin,#editor #done{grid-column:auto}
+  #editor #add[hidden],#editor #addBuiltin[hidden]{display:none}
+  #editor .note:not(#picMsg){display:none}
+  #editor #picMsg:empty{display:none}
+  #picker #swatches{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media (min-width:800px) and (orientation:landscape) and (min-height:501px){
+  body #editor{padding-left:max(24px,calc(50% - 560px));padding-right:max(24px,calc(50% - 560px))}
+  #editor #list{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}
+}
 </style>
 </head>
 <body>
