@@ -1,5 +1,5 @@
 const NAME = 'color-app';
-const FILES = ['./', 'index.html', 'app.js', 'stretch.js', 'banana.svg', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const FILES = ['./', 'index.html', 'app.js', 'stretch.js', 'art.js', 'shades.js', 'banana.svg', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 // 有網路就抓新的，沒網路用快取

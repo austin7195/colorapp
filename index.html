@@ -227,6 +227,31 @@ em.narrow{display:none}
   body #editor{padding-left:max(24px,calc(50% - 560px));padding-right:max(24px,calc(50% - 560px))}
   #editor #list{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}
 }
+#rec,#test{white-space:pre-line;line-height:1.35}
+#rec,#test{display:flex;align-items:center;justify-content:center;gap:.4em}
+#rec::before,#test::before{content:'';flex:none;width:1.5em;height:1.5em;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+#rec{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Crect%20x%3D%278.5%27%20y%3D%272%27%20width%3D%277%27%20height%3D%2712%27%20rx%3D%273.5%27/%3E%3Cpath%20d%3D%27M5%2011a7%207%200%200%200%2014%200M12%2018v4M8%2022h8%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E")}
+#test{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27M3%209h4l6-5v16l-6-5H3z%27/%3E%3Cpath%20d%3D%27M16%208.5a5%205%200%200%201%200%207M18.5%205.5a9%209%200%200%201%200%2013%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E")}
+@media(min-width:800px) and (orientation:portrait){#rec,#test{gap:.2em;padding-left:2px;padding-right:2px;font-size:18px}#rec::before,#test::before{width:1.2em;height:1.2em}}
+#rec,#test{position:relative;padding-left:1.9em;padding-right:4px}
+#rec::before,#test::before{position:absolute;left:.5em;top:50%;transform:translateY(-50%);width:1.3em;height:1.3em}
+#set .col:first-of-type button:not(#rec){border-color:var(--ck,#1565C0);color:var(--ck,#1565C0)}
+#set .col:first-of-type button[aria-pressed=true].src:not(#rec){background:var(--c,#1565C0);color:var(--cf,#fff)}
+#set .col:first-of-type input[type=range]{accent-color:var(--ck,#1565C0)}
+#pic svg{width:80%;height:80%}
+#colors .pic svg{width:36px;height:36px}
+.thumb svg{width:100%;height:100%}
+@media (max-width:799px) and (orientation:portrait){#set #rec,#set #test{font-size:14px;line-height:1.25;padding-left:24px;padding-right:2px}#set #rec::before,#set #test::before{left:5px;width:18px;height:18px}}
+@media (orientation:landscape) and (max-height:500px){#set #rec,#set #test{font-size:13px;line-height:1.2;min-height:34px;padding:0 2px 0 24px}#set #rec::before,#set #test::before{left:5px;width:18px;height:18px}#set>.col:nth-of-type(1){gap:2px}#set>.col:nth-of-type(1) button{min-height:34px}#set>.col:nth-of-type(1) label:not(.row),#set>.col:nth-of-type(1) .row{min-height:30px}#set>.col:nth-of-type(1) input[type=range]{height:26px}}
+@media (max-width:799px) and (orientation:portrait){#set:has(#colors.many){row-gap:2px}#set:has(#colors.many) .col{gap:2px}}
+@media (min-width:800px) and (orientation:landscape) and (min-height:501px) and (max-height:810px){#set:has(#colors.many) .col:nth-of-type(2){gap:7px}}
+@media (max-width:799px) and (orientation:portrait){#set #colors.many button{font-size:13px;white-space:nowrap}#set #colors.many .pic:not(:empty){width:17px;height:17px;font-size:12px}#set #colors.many .pic img,#set #colors.many .pic img.photo,#set #colors.many .pic svg{width:14px;height:14px}}
+#set #colors{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+#set #colors #addColor{opacity:1;background:#fff;color:#1565C0;border:2px dashed #1565C0;font-size:18px;white-space:pre;line-height:1.25;padding:0}
+@media (max-width:799px) and (orientation:portrait){#set #colors #addColor{font-size:14px}#set #colors.many button{flex-direction:column;font-size:12px;gap:0;min-height:38px}}
+@media (orientation:landscape) and (max-height:500px){#set>.col:nth-of-type(2){gap:3px!important}}
+@media (orientation:landscape) and (max-height:500px){#set #colors.many #addColor{font-size:11px!important;line-height:1.1;min-height:30px}#set #colors.many button{min-height:30px}}
+@media (max-width:799px) and (orientation:portrait),(orientation:landscape) and (max-height:500px){#set #own{padding-left:8px;padding-right:6px;gap:4px}#set #ownTitle{white-space:nowrap;font-size:16px}#set #own button{padding:0 7px;font-size:15px}}
 </style>
 </head>
 <body>
@@ -246,7 +271,7 @@ em.narrow{display:none}
   <label><span><em class="wide">尾音拉長（只限我的錄音）：</em><em class="narrow">拉長尾音：</em><b id="tailV"></b></span><input type="range" id="tail" min="0" max="3" step="0.1"></label>
 </div>
 <div class="col">
-  <div class="head"><span>要播放的顏色</span><button id="addColor">＋ 新增顏色</button></div>
+  <div class="head"><span>要播放的顏色</span></div>
   <div id="colors"></div>
   <div class="note">點一下選取，再點一次目前這個顏色可取消。● 表示已錄音</div>
   <div id="own" hidden><div id="ownTitle"></div><button id="edit">編輯圖片和名稱</button></div>
@@ -259,7 +284,7 @@ em.narrow{display:none}
 </div>
 </main>
 <div id="picker" hidden>
-  <div>新增顏色（點一下加入，再點一下移除）</div>
+  <div>進階版深淺色（點一下加入主頁，再點一下移除）</div>
   <div class="note" id="pickCount"></div>
   <div id="swatches"></div>
   <button id="closePicker">完成</button>
@@ -276,6 +301,8 @@ em.narrow{display:none}
 </div>
 <div id="play"><div id="pic" aria-hidden="true"></div><div id="name"></div><button id="pause" aria-label="暫停，按住 3 秒回設定"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="icon" d=""/></svg></button></div>
 <script src="stretch.js"></script>
+<script src="art.js"></script>
+<script src="shades.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

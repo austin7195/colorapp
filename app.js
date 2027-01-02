@@ -1,27 +1,50 @@
 // 前 10 個固定在主頁（3 歲認得出來的），其餘從「新增顏色」加入
-const COLORS = [['紅','#E5231B','#fff'],['橘','#F57C00','#141414'],['黃','#FFD600','#141414'],['綠','#2E7D32','#fff'],['藍','#1565C0','#fff'],['紫','#7B1FA2','#fff'],['粉紅','#F48FB1','#141414'],['咖啡','#795548','#fff'],['黑','#141414','#fff'],['白','#FFFFFF','#141414'],
-  ['天藍','#6EC6F5','#141414'],['灰','#9E9E9E','#141414'],['深紅','#8E1218','#fff'],['桃紅','#E91E63','#fff'],['橘黃','#FFA000','#141414'],['鵝黃','#FFF176','#141414'],['草綠','#8BC34A','#141414'],['深綠','#0B4D1C','#fff'],['薄荷綠','#A5E8CE','#141414'],['藍綠','#00897B','#fff'],['深藍','#0D1B6F','#fff'],['淺紫','#C9A6E4','#141414'],['米','#EFE3C2','#141414'],['淺咖啡','#BC8F6F','#141414'],['深灰','#52565A','#fff'],['金','#D4AF37','#141414'],['銀','#C3C8CE','#141414'],['磚紅','#A9452B','#fff']];
-const BASE = 10, MAX_EXTRA = 10;
-const ITEMS = { '紅':['蘋果','🍎'], '橘':['橘子','🍊'], '黃':['香蕉',''], '綠':['小黃瓜','🥒'], '藍':['鯨魚','🐳'], '天藍':['水滴','💧'], '紫':['葡萄','🍇'], '粉紅':['小豬','🐷'], '咖啡':['小熊','🐻'], '灰':['大象','🐘'], '黑':['貓咪','🐈‍⬛'], '白':['兔子','🐇'] };
+const COLORS = [['紅','#E5231B','#fff'],['橘','#F57C00','#141414'],['黃','#FFD600','#141414'],['綠','#2E7D32','#fff'],['藍','#1565C0','#fff'],['紫','#7B1FA2','#fff'],['粉紅','#F48FB1','#141414'],['咖啡','#795548','#fff'],['黑','#141414','#fff'],['白','#FFFFFF','#141414'],['灰','#9E9E9E','#141414'],['深紅','#8E1218','#fff'],['淺紅','#FF8A80','#141414'],['深橘','#C75100','#fff'],['淺橘','#FFCC80','#141414'],['深黃','#E0A800','#141414'],['淺黃','#FFF59D','#141414'],['深綠','#0B4D1C','#fff'],['淺綠','#A5D6A7','#141414'],['深藍','#0D1B6F','#fff'],['淺藍','#90CAF9','#141414'],['深紫','#4A0E63','#fff'],['淺紫','#C9A6E4','#141414'],['深咖啡','#4E342E','#fff'],['淺咖啡','#BC8F6F','#141414'],['深灰','#52565A','#fff'],['淺灰','#D0D3D6','#141414']];
+const BASE = 11, MAX_EXTRA = 10;
+// 每個顏色內建三樣，全部不重複
+const ITEMS = {};
+for (const [n, list] of Object.entries({
+  '紅': '蘋果,草莓,消防車', '橘': '橘子,貓咪,南瓜', '黃': '香蕉,小雞,向日葵', '綠': '小黃瓜,青蛙,葉子',
+  '藍': '鯨魚,汽車,書包', '紫': '葡萄,茄子,章魚', '粉紅': '小豬,櫻花,紅鶴', '咖啡': '小熊,巧克力,松果',
+  '黑': '輪胎,企鵝,帽子', '白': '兔子,雲朵,牛奶', '灰': '大象,老鼠,無尾熊', ...SHADE_ITEMS
+})) ITEMS[n] = list.split(',');
+const art = (n, i) => {
+  const name = ITEMS[n][i] || ITEMS[n][0];
+  if (SHADES[name]) return '<img src="data:image/svg+xml,' + encodeURIComponent(SHADES[name]) + '" alt="">';
+  return name === '香蕉' ? '<img src="banana.svg" alt="">' : '<img src="data:image/svg+xml,' + encodeURIComponent(ART[name]) + '" alt="">';
+};
 const $ = id => document.getElementById(id);
 const cfg = { mode: 'color', src: 'rec', sec: 5, rep: 3, rate: 0.8, tail: 1.5, gap: 2, showName: true, random: false, names: {}, items: {}, on: ['紅','黃','藍','綠'], cur: '紅' };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('colorCfg')) || {}); } catch (e) {}
 // 舊版設定沒有 extra：原本有勾或改過圖片的天藍、灰繼續留在主頁
-if (!cfg.extra) cfg.extra = ['天藍', '灰'].filter(n => cfg.on.includes(n) || cfg.items[n] || cfg.names[n]);
+if (!cfg.extra) cfg.extra = ['天藍'].filter(n => cfg.on.includes(n) || cfg.items[n] || cfg.names[n]);
 const shown = n => COLORS.findIndex(c => c[0] === n) < BASE || cfg.extra.includes(n);
 if (!shown(cfg.cur)) cfg.cur = '紅';
 const save = () => { try { localStorage.setItem('colorCfg', JSON.stringify(cfg)); } catch (e) {} };
 const say = t => { $('msg').textContent = t; };
 const isItem = () => cfg.mode === 'item';
 // 每個顏色有一串「圖片＋名稱」；id 'd' 是內建的那一個
-const builtin = n => ({ id: 'd', name: ITEMS[n][0] });
+// 內建項目的 id：d、d1、d2
+const builtin = (n, i = 0) => ({ id: i ? 'd' + i : 'd', name: ITEMS[n][i] });
+const isBuiltin = it => it.id[0] === 'd';
+// 已經拿掉的顏色（天藍、藍綠…）從舊設定清掉
+{ const known = n => COLORS.some(c => c[0] === n); cfg.extra = cfg.extra.filter(known); cfg.on = cfg.on.filter(known); if (!known(cfg.cur)) cfg.cur = '紅'; }
+// 沒有內建東西的顏色，舊清單裡的內建項目拿掉
+for (const n in cfg.items) if (!ITEMS[n]) cfg.items[n] = cfg.items[n].filter(x => x.id[0] !== 'd');
+// 內建項目的名稱跟著現在的圖走
+for (const n in cfg.items) if (ITEMS[n]) for (const x of cfg.items[n]) if (isBuiltin(x)) x.name = ITEMS[n][+x.id.slice(1)];
+// 改過清單的顏色，補上新增的兩樣內建（只補一次）
+if (cfg.ver !== 2) {
+  for (const n in cfg.items) if (ITEMS[n]) for (const i of [1, 2]) if (cfg.items[n].length < 6 && !cfg.items[n].some(x => x.id === 'd' + i)) cfg.items[n].push(builtin(n, i));
+  cfg.ver = 2; save();
+}
 const NONE = { id: '', name: '' }; // 新增的顏色還沒放圖片
 function itemsOf(n) {
   if (cfg.items[n]) return cfg.items[n];
   // 舊版只有一張：有換過圖片或名稱就沿用
   const name = (cfg.names[n] || '').trim(), own = recs['pic:' + n];
-  if (!ITEMS[n]) return [];
-  return [name || own ? { id: '0', name: name || ITEMS[n][0], pic: own ? 'pic:' + n : null } : builtin(n)];
+  if (!ITEMS[n]) return name || own ? [{ id: '0', name, pic: own ? 'pic:' + n : null }] : [];
+  return [name || own ? { id: '0', name: name || ITEMS[n][0], pic: own ? 'pic:' + n : null } : builtin(n), builtin(n, 1), builtin(n, 2)];
 }
 const edit = n => cfg.items[n] || (cfg.items[n] = itemsOf(n));
 const chosen = {}; // 每個顏色目前選的（播放時抽到的，或設定頁點的）
@@ -29,12 +52,14 @@ const current = n => itemsOf(n).find(x => x.id === chosen[n]) || itemsOf(n)[0] |
 const itemName = (n, it = current(n)) => it.name.trim();
 const phrase = (n, it) => n + '色' + (isItem() && itemName(n, it) ? '的' + itemName(n, it) : '');
 // 兩個模式的錄音分開存；每個名稱各有自己的錄音
-const recKey = (n, it) => !isItem() || !itemName(n, it) ? n : ITEMS[n] && itemName(n, it) === ITEMS[n][0] ? 'item:' + n : 'item:' + n + ':' + itemName(n, it);
+// 舊版黑色第一樣是貓咪，它的錄音不能套到輪胎上
+const FIRST = { '黑': '貓咪' };
+const recKey = (n, it) => !isItem() || !itemName(n, it) ? n : ITEMS[n] && itemName(n, it) === (FIRST[n] || ITEMS[n][0]) ? 'item:' + n : 'item:' + n + ':' + itemName(n, it);
 // 自己選的圖片和錄音放在同一個資料庫，只存在這台裝置
 const pic = (n, it = current(n)) => {
   const own = it.pic && recs[it.pic];
   if (own) return '<img class="' + (own.cut ? 'cut' : 'photo') + '" src="' + own.url + '" alt="">';
-  return !ITEMS[n] ? '' : ITEMS[n][1] || '<img src="banana.svg" alt="">';
+  return it.id ? art(n, +it.id.slice(1)) : '';
 };
 // 錄音存在 IndexedDB
 const recs = {};
@@ -96,6 +121,8 @@ function stopSound() {
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const cache = new Map();
 const ZH = /[\u3400-\u9fff]/;
+// 按鈕文字：配東西時，打的名稱放第二行
+const label = (head, n) => head + '：' + n + '色' + (isItem() && itemName(n) ? '的\n[' + itemName(n) + ']' : '');
 async function speak(name) {
   const rec = cfg.src === 'rec' && recs[recKey(name)];
   if (rec) {
@@ -131,7 +158,20 @@ async function speak(name) {
   }
 }
 
+// 左邊欄位跟著目前選的顏色；淺色的框線和字要加深才看得清楚
+const PORTRAIT = matchMedia('(max-width:799px) and (orientation:portrait), (orientation:landscape) and (max-height:500px)');
+PORTRAIT.addEventListener('change', () => render());
+function theme() {
+  const [, bg, fg] = COLORS.find(c => c[0] === cfg.cur);
+  let rgb = [1, 3, 5].map(i => parseInt(bg.slice(i, i + 2), 16));
+  const lum = c => c.map(v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  while (1.05 / (lum(rgb) + 0.05) < 4.5) rgb = rgb.map(v => Math.floor(v * 0.93));
+  const s = document.querySelector('#set .col').style;
+  s.setProperty('--c', cfg.cur === '白' ? '#E0E0E0' : bg); // 白色選取時用淺灰才分得出來
+   s.setProperty('--cf', fg); s.setProperty('--ck', 'rgb(' + rgb + ')');
+}
 function render() {
+  theme();
   $('modeColor').setAttribute('aria-pressed', !isItem());
   $('modeItem').setAttribute('aria-pressed', isItem());
   $('own').hidden = !isItem();
@@ -144,10 +184,10 @@ function render() {
   $('tail').value = cfg.tail; $('tailV').textContent = (+cfg.tail).toFixed(1) + ' 秒';
   $('gap').value = cfg.gap; $('gapV').textContent = (+cfg.gap).toFixed(1) + ' 秒';
   $('showName').checked = cfg.showName; $('random').checked = cfg.random;
-  if (!recorder) $('rec').textContent = (recs[recKey(cfg.cur)] ? '重新錄音：' : '錄音：') + phrase(cfg.cur);
-  $('test').textContent = '試聽「' + phrase(cfg.cur) + '」';
-  $('colors').classList.toggle('many', cfg.extra.length > 5); // 超過三排就縮小一點
-  [...$('colors').children].forEach((b, i) => {
+  if (!recorder) $('rec').textContent = label(recs[recKey(cfg.cur)] ? '重新錄音' : '錄音', cfg.cur);
+  $('test').textContent = label('試聽', cfg.cur);
+  $('colors').classList.toggle('many', cfg.extra.length > (PORTRAIT.matches ? 0 : 5)); // 手機只要超過兩排就縮小 // 超過三排就縮小一點
+  [...$('colors').querySelectorAll('button:not(#addColor)')].forEach((b, i) => {
     const n = COLORS[i][0];
     b.hidden = !shown(n);
     b.setAttribute('aria-pressed', cfg.on.includes(n));
@@ -184,7 +224,7 @@ $('rec').onclick = async () => {
     render();
   };
   recorder.start(); say('錄音中，唸完再按一次停止');
-  $('rec').classList.add('on'); $('rec').textContent = '停止錄音：' + text;
+  $('rec').classList.add('on'); $('rec').textContent = label('停止錄音', name);
 };
 
 COLORS.forEach(([n, bg, fg]) => {
@@ -199,6 +239,7 @@ COLORS.forEach(([n, bg, fg]) => {
   };
   $('colors').appendChild(b);
 });
+{ const b = document.createElement('button'); b.id = 'addColor'; b.textContent = '進階版\n深淺色'; $('colors').insertBefore(b, $('colors').children[11] || null); }
 for (const [id, m] of [['modeColor', 'color'], ['modeItem', 'item']]) $(id).onclick = () => {
   if (recorder) return;
   stopSound(); cfg.mode = m; say(''); save(); render();
@@ -208,6 +249,7 @@ $('srcSys').onclick = () => { cfg.src = 'sys'; save(); render(); };
 for (const k of ['sec', 'rate', 'tail', 'gap']) $(k).oninput = e => { cfg[k] = +e.target.value; save(); render(); };
 for (const k of ['showName', 'random']) $(k).onchange = e => { cfg[k] = e.target.checked; save(); };
 const MAX = 6;
+const missing = n => !ITEMS[n] ? -1 : [0, 1, 2].find(i => !itemsOf(n).some(x => x.id === builtin(n, i).id)) ?? -1;
 function renderList() {
   const n = cfg.cur, list = itemsOf(n);
   $('editTitle').textContent = n + '色配的東西（' + list.length + ' 個）';
@@ -217,8 +259,8 @@ function renderList() {
     row.className = 'item-row' + (current(n).id === it.id ? ' sel' : '');
     row.innerHTML = '<span class="thumb">' + pic(n, it) + '</span><span class="mid"><input type="text" maxlength="20" autocomplete="off" aria-label="名稱" placeholder="打名稱"><small></small></span><button class="del">刪除</button>';
     const input = row.querySelector('input'), del = row.querySelector('.del');
-    input.value = it.name; input.readOnly = it.id === 'd';
-    row.querySelector('small').textContent = it.id === 'd' ? '內建' : '你的圖片';
+    input.value = it.name; input.readOnly = isBuiltin(it);
+    row.querySelector('small').textContent = isBuiltin(it) ? '內建' : '你的圖片';
     row.onclick = () => {
       chosen[n] = it.id;
       [...$('list').children].forEach(r => r.classList.toggle('sel', r === row));
@@ -238,8 +280,9 @@ function renderList() {
   }
   $('add').disabled = list.length >= MAX;
   $('add').textContent = list.length >= MAX ? '最多 ' + MAX + ' 個' : '＋ 新增圖片和名稱';
-  $('addBuiltin').hidden = !ITEMS[n] || list.length >= MAX || list.some(x => x.id === 'd');
-  $('addBuiltin').textContent = ITEMS[n] ? '加回內建的' + ITEMS[n][0] : '';
+  const gone = missing(n);
+  $('addBuiltin').hidden = gone < 0 || list.length >= MAX;
+  $('addBuiltin').textContent = gone < 0 ? '' : '加回內建的' + ITEMS[n][gone];
 }
 $('edit').onclick = () => { if (recorder) return; $('picMsg').textContent = ''; $('editor').hidden = false; renderList(); };
 $('done').onclick = () => { $('editor').hidden = true; render(); };
@@ -254,7 +297,7 @@ $('file').onchange = async e => {
   $('picMsg').textContent = '已新增，請打名稱'; renderList(); render();
   $('list').lastElementChild.querySelector('input').focus();
 };
-$('addBuiltin').onclick = () => { const n = cfg.cur; edit(n).unshift(builtin(n)); save(); renderList(); render(); };
+$('addBuiltin').onclick = () => { const n = cfg.cur; const i = missing(n); if (i < 0) return; edit(n).splice(i, 0, builtin(n, i)); save(); renderList(); render(); };
 $('minus').onclick = () => { cfg.rep = Math.max(1, cfg.rep - 1); save(); render(); };
 $('plus').onclick = () => { cfg.rep = Math.min(10, cfg.rep + 1); save(); render(); };
 $('test').onclick = () => { unlock(); stopSound(); if (cfg.src === 'rec' && !recs[recKey(cfg.cur)]) say('這個顏色還沒錄音，先用系統語音'); speak(cfg.cur); };
@@ -266,10 +309,18 @@ function setPaused(p) {
   $('icon').setAttribute('d', p ? 'M7 4l14 8-14 8z' : 'M6 4h4v16H6zM14 4h4v16h-4z');
   $('pause').setAttribute('aria-label', (p ? '繼續' : '暫停') + '，按住 3 秒回設定');
 }
+// 照順序：同一個顏色第一輪第一張，下一輪才換下一張；隨機：抽一張跟上次不同的
+const turns = {};
 function pick(n) {
-  const list = itemsOf(n), others = list.filter(x => x.id !== chosen[n]);
-  const from = others.length ? others : list;
-  if (from.length) chosen[n] = from[Math.floor(Math.random() * from.length)].id;
+  const list = itemsOf(n);
+  if (!list.length) return;
+  if (cfg.random) {
+    const others = list.filter(x => x.id !== chosen[n]), from = others.length ? others : list;
+    chosen[n] = from[Math.floor(Math.random() * from.length)].id;
+  } else {
+    turns[n] = turns[n] === undefined ? 0 : turns[n] + 1;
+    chosen[n] = list[turns[n] % list.length].id;
+  }
 }
 async function loop(resume) {
   const my = ++run;
@@ -299,6 +350,7 @@ $('start').onclick = () => {
   keepAwake();
   cur = cfg.random ? Math.floor(Math.random() * list.length) : 0;
   for (const k in chosen) delete chosen[k];
+  for (const k in turns) delete turns[k];
   setPaused(false); loop();
 };
 function exit() {
